@@ -63,7 +63,7 @@ PR_FIELDS = """
 # A review's inline comments arrive through reviewThreads, so an empty-bodied
 # COMMENTED review is not activity on its own.
 FEEDBACK_FIELDS = """
-  reviews(last: 50) { nodes { author { __typename login } state body submittedAt url } }
+  reviews(last: 50) { nodes { author { __typename login } state body submittedAt url commit { oid } } }
   comments(last: 50) { nodes { author { __typename login } createdAt } }
   reviewThreads(last: 100) { nodes { isResolved comments(last: 20) { nodes { author { __typename login } createdAt } } } }
 """
@@ -92,7 +92,6 @@ query {
   reviewed: search(query: "is:pr is:open reviewed-by:@me -author:@me archived:false", type: ISSUE, first: 50) {
     nodes { ... on PullRequest {
       PR_FIELDS
-      commits(last: 1) { nodes { commit { committedDate author { user { login } } } } }
       FEEDBACK_FIELDS
     } }
   }
@@ -671,14 +670,13 @@ def my_latest_review(node: JsonObject, me: str) -> JsonObject | None:
     return max(submitted, key=lambda r: str(r["submittedAt"]), default=None)
 
 
-def others_activity(node: JsonObject, me: str, config: Config) -> str:
-    """Stamp of the newest counted comment, review or head commit by someone other than me."""
-    theirs, _ = feedback_stamps(node, me, config)
-    for entry in node["commits"]["nodes"]:
-        commit = entry["commit"]
-        if ((commit.get("author") or {}).get("user") or {}).get("login") != me:
-            theirs.append(commit["committedDate"])
-    return max(theirs, default="")
+def reviewed_marker(head_sha: str, feedback: str) -> str:
+    """A reviewed marker is "<head sha>|<newest counted feedback stamp from others>".
+
+    Commit dates come from the committer's clock, so a push is detected by its sha,
+    and only GitHub's own comment and review stamps are compared as times.
+    """
+    return f"{head_sha}|{feedback}"
 
 
 def review_label(review: JsonObject) -> str:
@@ -710,13 +708,18 @@ def collect_reviewed(data: JsonObject, state: State, config: Config, now: dateti
             if "thread_link" in requested:
                 entry["thread_link"] = requested["thread_link"]
         reviewed_at: str = review["submittedAt"]
-        activity = others_activity(node, me, config)
-        waiting_on_me = activity > reviewed_at
-        if waiting_on_me and activity > entry.get("marker", ""):
+        reviewed_head = (review.get("commit") or {}).get("oid", "")
+        feedback = max(feedback_stamps(node, me, config)[0], default="")
+        reasons = ["push since my review"] if reviewed_head != pr.head_sha else []
+        if feedback > reviewed_at:
+            reasons.append("feedback since my review")
+        waiting_on_me = bool(reasons)
+        marker = reviewed_marker(pr.head_sha, feedback)
+        if waiting_on_me and marker != entry.get("marker"):
             extra = {"review_state": review_label(review), "review_at": reviewed_at,
-                     "review_url": review.get("url") or pr.url}
-            out.items.append(make_item("reviewed", pr, activity, ["activity since my review"], entry, config, extra))
-        since = activity if waiting_on_me else reviewed_at
+                     "review_url": review.get("url") or pr.url, "review_head": reviewed_head or "unknown"}
+            out.items.append(make_item("reviewed", pr, marker, reasons, entry, config, extra))
+        since = max(feedback, reviewed_at)
         status = (f"new activity since my {review_label(review)} review" if waiting_on_me
                   else f"waiting on {pr.author} since my {review_label(review)} review")
         out.digest.append(DigestRow(pr.url, "reviewed", pr.title, since, waited_days(since, now), status,
@@ -764,7 +767,7 @@ def collect_mentions(data: JsonObject, state: State, config: Config, now: dateti
     me = data["viewer"]["login"]
     covered = {pr_key("mention", pr_from_graphql(n)) for n in data["mine"]["nodes"] + data["asked"]["nodes"]}
     # A mention on a PR another kind watches already reaches that PR's thread through that kind.
-    covered |= {key.replace("reviewed:", "mention:", 1) for key in out.live if key.startswith("reviewed:")}
+    covered |= {i.key.replace("reviewed:", "mention:", 1) for i in out.items if i.kind == "reviewed"}
     tracked = {
         key: f"https://api.github.com/repos/{key.split(':', 1)[1].replace('#', '/pulls/')}"
         for key in state["prs"] if key.startswith("mention:")
