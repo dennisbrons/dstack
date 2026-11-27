@@ -1,0 +1,55 @@
+# Rules for every dstack skill
+
+These rules apply in every dstack mode and in every agent a dstack skill starts. They exist because the developer reviews the outcome, not the steps. Each rule protects either their attention or the quality of what ships.
+
+## Writing
+
+Apply the `unslop` skill (`~/.claude/skills/unslop/SKILL.md`) to everything you write: chat replies, records, plans, briefs, commit messages, PR text, review comments and code comments. Its em dash rule and the plain-speech rules matter most. Every delegate brief starts with this line, because delegates do not inherit your instructions:
+
+> Read ~/.claude/skills/unslop/SKILL.md and apply it to everything you write.
+
+## Who decides what
+
+The developer decides these, always. Bring each one back with the evidence and a recommendation, as a numbered question:
+
+1. The architecture record, its deviations from the governing spec, and every amendment.
+2. The critical behaviours and the expected values in their locked tests.
+3. Any change to an existing test that the test guard marks red.
+4. Anything the council could not agree on, and any question about intent or requirements.
+5. Writes outside the repo and its PRs: Confluence, Jira, Slack.
+6. Approving, requesting changes, merging, marking ready, closing, force-pushing.
+
+Everything else the lead and the council settle from evidence. Ask only when a decision is consequential and the evidence cannot settle it. An interruption costs the developer more than a few extra agent runs.
+
+## The architecture outranks the code
+
+An approved record is the source of truth. When the code disagrees with it, change the code. When you believe the record is wrong, stop and return to `d-architect` with the evidence. Never work around the record, and never keep old code alive because it already exists: move every caller to the new shape and delete the old path in the same change.
+
+## Evidence
+
+A claim needs a source: a path and line, a command and its output, a spec section, or a quoted decision. A finding you did not check is not a finding. A timeout, an error or a missing reply is not approval.
+
+## Agents
+
+Resolve models with `orchestrator_capabilities` and the position lines in `~/.config/dstack/council.md`. Prefer Claude models, and use Codex models where a second vendor's view adds something, as `d-council` sets out. Never substitute a model the developer named without asking.
+
+Run every agent at the effort in `council.md`, medium by default. Raise one agent to high for one run only, and name the reason in the announcement line, when:
+
+1. The work is size 4 on the `d-council` table.
+2. A seat reruns to settle a disagreement the evidence did not settle the first time.
+3. A round failed and the next round rechecks the same area.
+4. The test author writes the tests for a critical behaviour that touches security, permissions, tenant data or money.
+
+Drop back to medium for the next run. High effort costs tokens from the same limits the rest of the work uses, so spend it where a wrong answer is expensive. Start each delegate fresh with a brief that holds everything it needs, because it sees none of your history. Run independent delegates in parallel and check each result as it arrives.
+
+## Work folder
+
+Keep work state in `<main checkout>/.local/dstack/<slug>/`. Get the main checkout from the parent of `git rev-parse --path-format=absolute --git-common-dir`. Add `.local/` to that directory's `info/exclude` if it is not ignored, so the folder never lands in a commit.
+
+## Status
+
+End each phase with one line: the phase, its result and the next phase. When you need the developer, start the reply with one bold line that says what you need.
+
+## PRs
+
+Open PRs as drafts with `gh pr create --draft --assignee @me`. If the assignment is refused, say so and add the developer as a reviewer instead. Hand every opened PR to `d-pr-watch`, which watches it from then on.

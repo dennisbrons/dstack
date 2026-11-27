@@ -1,0 +1,66 @@
+---
+name: d-pr-watch
+description: "Watch my open PRs, PRs that request my review and PRs that mention me. Keep one T3 thread per PR, reused across runs, that reviews with the d-council, acts on its own where the council agrees, asks me only the real questions, and settles when nothing needs me. Run /d-pr-watch for a full run, /d-pr-watch hourly from the schedule, or /d-pr-watch brief for a read-only overview by theme. Use it whenever the developer asks what is waiting on them in GitHub, which PRs need attention, or to check reviews and CI."
+license: MIT
+compatibility: "Needs T3 Code with the t3-code MCP server, Python 3.13, and an authenticated GitHub CLI."
+---
+
+# d-pr-watch
+
+Read [the rules](../d-mode/references/rules.md) first.
+
+The engine is `scripts/pr_watch.py` next to this file. It keeps its state and config in `~/.claude/pr-watch/`, so runs remember which activity was already handled. Below, `ENGINE` means `source ~/.bashrc && python ~/.claude/skills/d-pr-watch/scripts/pr_watch.py`.
+
+Always start from GitHub, never from the thread list. The engine asks `gh` for the open PRs I authored, the open PRs that request my review and the open PRs that mention me. Only those PRs are in scope. Look up threads one PR at a time, for the PRs the engine returned. A thread whose PR is not in that list is old work: leave it alone.
+
+The goal is that a smooth PR needs nothing from me. Each PR's thread reviews, answers and fixes what the council agrees on, settles itself, and wakes up when there is new activity. Only real questions reach me. The prompts in `prompts/` hold the per-PR rules, and `prompts/partials/autonomy.md` sets what a thread may do on its own.
+
+## Brief mode
+
+When the argument contains "brief", do only this section and stop. It opens no threads and changes no PR state.
+
+1. Run `ENGINE poll --peek`. On `{"skipped": ...}` reply "PR watch skipped: <reason>." and stop.
+2. Group the `digest` rows by theme: rows that share a Jira key in `jira`, or whose titles name the same feature. Name each theme in a few words and add the Jira key. Put rows that fit no theme under "Other".
+3. Order the themes that hold at least one of my PRs first, then review-only themes. Within each block, rows with `needs_action` first, then the longest wait.
+4. Read each PR's state with one call per PR: `gh pr view <url> --json isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,latestReviews,reviewRequests,body,updatedAt,baseRefName,headRefName`. Ignore bot reviews. Within a theme, sort the PRs in merge order: a PR whose base is another's head goes after it, fixes for something broken now go first, drafts last.
+5. A row's thread is its `thread_link`. For a row without one, call `t3_thread_search` with `query: <row url>` and `limit: 5`, and take a match whose title or linked PR is that PR. Do not list all threads.
+6. Write the brief: a bold first line with how many PRs need me, how many are mine and the oldest wait. Per theme a `###` heading starting with `[mine]`, `[review]` or `[mine + review]`, one sentence on the theme, then one numbered line per PR with its link, mine or review, the wait when it needs me, and its thread link. Under each, one bullet on what it does and one on its state, starting with a bold label: **Ready to merge**, **Needs rebase**, **Needs branch update**, **Changes requested**, **Waiting on review**, **Settled, nothing needed** or **Draft**.
+7. Keep it short. No tables.
+
+## Full run
+
+The argument "hourly" means the scheduled run. Without it, this is a run I started by hand. You are the dispatcher: you route work to the PR threads and do none of the PR work yourself.
+
+### 1. Poll
+
+Run `ENGINE poll --hourly` for the hourly run, or `ENGINE poll` otherwise. On `{"skipped": "<reason>"}` reply "PR watch skipped: <reason>." and stop. Otherwise you get `{"items": [...], "gone": [...], "digest": [...]}`. If `items` and `gone` are both empty, skip to the report.
+
+### 2. Find each PR's thread
+
+1. Call `t3_project_list` once. An item's project has `repositoryIdentity.displayName` equal to `item.repo`, ignoring case.
+2. Call `t3_thread_list` with `allProjects: true`, `includeSubagents: false`, `limit: 100`, and page until `nextCursor` is null. Ignore this thread.
+3. The item's **PR thread** is `item.thread_id` when that thread still exists, settled or not. Settled threads are reused, because they hold the history of every decision on that PR. Otherwise look for a thread whose `pullRequests[].url` equals `item.url`, then `t3_thread_search` with `query: item.head_ref`.
+4. Other threads linked to the same PR are **related threads**. List them with `link`, title, `threadId` and status.
+
+### 3. Start PR guides
+
+Collect the `review-request` items that have a project and either no PR thread or the reason "new head". If there are any, call `write_pull_request_guides` once with their URLs and do not wait.
+
+### 4. Route each item
+
+- **A PR thread exists.** If it is settled, call `t3_thread_organize` with `unsettle` first. Then `t3_thread_send` it `PR watch: read <item.reconcile_file> in full and follow it.`, plus the related threads it has not seen. Use `mode: "queue"` when it is running, starting or queued, and `mode: "auto"` otherwise.
+- **No PR thread.** Call `t3_thread_launch` with `title: item.thread_title`, `runtimeMode: "full-access"` and the message `Read <item.prompt_file> in full and follow it. It is your task for this thread.` plus the related threads. With a project, pass `projectId` and `workspaceStrategy: {type: "worktree", baseRef: "origin/" + item.base_ref}`. Without one, pass `scratch: true`.
+
+After the send or launch succeeds, record it: `ENGINE ack --key "<item.key>" --marker "<item.marker>" --url "<item.url>" --thread-id "<thread id>" --thread-link "<thread link>"`.
+
+### 5. Close out gone PRs
+
+A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. Then, if its thread is idle and not settled, settle it with `t3_thread_organize`. Leave a running thread alone, because it may be finishing work I approved.
+
+### 6. Report
+
+1. A bold first line when this run woke or started a thread, for example "**PR watch: 2 threads woken, 1 new review. Oldest wait: #277, 13 days.**"
+2. One line per routed item: the PR link, what happened, and the thread `link` verbatim. Gone PRs get one line in total, such as "Closed out 20 merged or reviewed PRs and settled their threads." Do not list them.
+3. A "Waiting on you" list from the `digest` rows where `needs_action` is true, longest wait first, with the thread link. If none: "Nothing is waiting on you."
+
+For the hourly run, when nothing was routed and nothing waits on me, reply with one line and settle this thread with `t3_thread_organize` so it does not ask for my attention.

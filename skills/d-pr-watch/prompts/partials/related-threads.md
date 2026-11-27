@@ -1,0 +1,1 @@
+If related T3 threads are listed at the end of this message, read them first with `t3_thread_read` (small `limit` and `maxCharsPerItem`). Use their decisions, key requirements and trade-offs as context, and do not redo work they already did.
