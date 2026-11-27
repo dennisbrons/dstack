@@ -1,6 +1,6 @@
 ---
 name: d-pr-watch
-description: "Watch my open PRs, PRs that request my review and PRs that mention me. Keep one T3 thread per PR, reused across runs, that reviews with the d-council, acts on its own where the council agrees, asks me only the real questions, and settles when nothing needs me. Run /d-pr-watch for a full run, /d-pr-watch hourly from the schedule, or /d-pr-watch brief for a read-only overview by theme. Use it whenever the developer asks what is waiting on them in GitHub, which PRs need attention, or to check reviews and CI."
+description: "Watch my open PRs, PRs that request my review, PRs I reviewed without approving and PRs that mention me. Keep one T3 thread per PR, reused across runs, that reviews with the d-council, acts on its own where the council agrees, asks me only the real questions, and settles when nothing needs me. Run /d-pr-watch for a full run, /d-pr-watch hourly from the schedule, or /d-pr-watch brief for a read-only overview by theme. Use it whenever the developer asks what is waiting on them in GitHub, which PRs need attention, or to check reviews and CI."
 license: MIT
 compatibility: "Needs T3 Code with the t3-code MCP server, Python 3.13, and an authenticated GitHub CLI."
 ---
@@ -11,7 +11,7 @@ Read [the rules](../d-mode/references/rules.md) first.
 
 The engine is `scripts/pr_watch.py` next to this file. It keeps its state and config in `~/.claude/pr-watch/`, so runs remember which activity was already handled. Below, `ENGINE` means `source ~/.bashrc && python ~/.claude/skills/d-pr-watch/scripts/pr_watch.py`.
 
-Always start from GitHub, never from the thread list. The engine asks `gh` for the open PRs I authored, the open PRs that request my review and the open PRs that mention me. Only those PRs are in scope. Look up threads one PR at a time, for the PRs the engine returned. A thread whose PR is not in that list is old work: leave it alone.
+Always start from GitHub, never from the thread list. The engine asks `gh` for the open PRs I authored, the open PRs that request my review, the open PRs I reviewed without approving and the open PRs that mention me. Only those PRs are in scope. Look up threads one PR at a time, for the PRs the engine returned. A thread whose PR is not in that list is old work: leave it alone.
 
 The goal is that a smooth PR needs nothing from me. Each PR's thread reviews, answers and fixes what the council agrees on, settles itself, and wakes up when there is new activity. Only real questions reach me. The prompts in `prompts/` hold the per-PR rules, and `prompts/partials/autonomy.md` sets what a thread may do on its own.
 
@@ -35,11 +35,17 @@ The argument "hourly" means the scheduled run. Without it, this is a run I start
 
 Run `ENGINE poll --hourly` for the hourly run, or `ENGINE poll` otherwise. On `{"skipped": "<reason>"}` reply "PR watch skipped: <reason>." and stop. Otherwise you get `{"items": [...], "gone": [...], "digest": [...]}`. If `items` and `gone` are both empty, skip to the report.
 
+Each item has a `kind`:
+
+- `my-pr`: a PR I opened got feedback, failing CI or needs a reviewer.
+- `review-request`: a PR requests my review, or got a new head since my thread last looked.
+- `reviewed`: a PR I reviewed, where my latest review is not an approval, and someone else pushed or commented after that review. The engine finds these with a `reviewed-by:@me` search on every poll, so a review I submitted from another session or by hand counts too. A PR with nothing new since my review stays in the digest and starts no thread. The item carries the review-request thread when there was one.
+
 ### 2. Find each PR's thread
 
 1. Call `t3_project_list` once. An item's project has `repositoryIdentity.displayName` equal to `item.repo`, ignoring case.
 2. Call `t3_thread_list` with `allProjects: true`, `includeSubagents: false`, `limit: 100`, and page until `nextCursor` is null. Ignore this thread.
-3. The item's **PR thread** is `item.thread_id` when that thread still exists, settled or not. Settled threads are reused, because they hold the history of every decision on that PR. Otherwise look for a thread whose `pullRequests[].url` equals `item.url`, then `t3_thread_search` with `query: item.head_ref`.
+3. The item's **PR thread** is `item.thread_id` when that thread still exists, settled or not. Settled threads are reused, because they hold the history of every decision on that PR. Otherwise look for a thread whose `pullRequests[].url` equals `item.url`, then `t3_thread_search` with `query: item.head_ref`. An archived thread cannot take messages: treat the item as having no PR thread, and pass the archived thread as a related thread.
 4. Other threads linked to the same PR are **related threads**. List them with `link`, title, `threadId` and status.
 
 ### 3. Start PR guides
@@ -55,7 +61,7 @@ After the send or launch succeeds, record it: `ENGINE ack --key "<item.key>" --m
 
 ### 5. Close out gone PRs
 
-A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. Then, if its thread is idle and not settled, settle it with `t3_thread_organize`. Leave a running thread alone, because it may be finishing work I approved.
+A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. Then, if its thread is idle and not settled, settle it with `t3_thread_organize`. Leave a running thread alone, because it may be finishing work I approved, and leave alone a thread this run just routed an item to. A `review-request` goes gone once I submit a review, and its thread often gets the `reviewed` item in the same run.
 
 ### 6. Report
 

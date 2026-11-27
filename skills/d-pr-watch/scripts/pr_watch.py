@@ -1,5 +1,9 @@
 """Detect GitHub PR activity that needs a prepared proposal.
 
+Kinds: my-pr (PRs I opened), review-request (PRs that request my review),
+reviewed (open PRs where my latest review is not an approval) and mention
+(PRs where someone named me).
+
 poll [--scheduled | --hourly] [--peek]
                     Print {"items", "gone", "digest"} as JSON. With --scheduled,
                     print {"skipped": ...} unless the daily run is due. With
@@ -58,6 +62,14 @@ PR_FIELDS = """
 
 # A review's inline comments arrive through reviewThreads, so an empty-bodied
 # COMMENTED review is not activity on its own.
+FEEDBACK_FIELDS = """
+  reviews(last: 50) { nodes { author { __typename login } state body submittedAt url } }
+  comments(last: 50) { nodes { author { __typename login } createdAt } }
+  reviewThreads(last: 100) { nodes { isResolved comments(last: 20) { nodes { author { __typename login } createdAt } } } }
+"""
+
+# The reviewed search runs on every poll, so a review I submitted from another
+# session or by hand is picked up without any local record of it.
 QUERY_TEMPLATE = """
 query {
   viewer { login }
@@ -74,9 +86,14 @@ query {
           ... on StatusContext { context state }
         } }
       } } } }
-      reviews(last: 50) { nodes { author { __typename login } state body submittedAt } }
-      comments(last: 50) { nodes { author { __typename login } createdAt } }
-      reviewThreads(last: 100) { nodes { isResolved comments(last: 20) { nodes { author { __typename login } createdAt } } } }
+      FEEDBACK_FIELDS
+    } }
+  }
+  reviewed: search(query: "is:pr is:open reviewed-by:@me -author:@me archived:false", type: ISSUE, first: 50) {
+    nodes { ... on PullRequest {
+      PR_FIELDS
+      commits(last: 1) { nodes { commit { committedDate author { user { login } } } } }
+      FEEDBACK_FIELDS
     } }
   }
   asked: search(query: "is:pr is:open REVIEW_FILTER:@me archived:false", type: ISSUE, first: 50) {
@@ -107,9 +124,11 @@ query($q: String!, $n: Int!) {
 }
 """
 
-Kind = Literal["my-pr", "review-request", "mention"]
-# Mentions ask for my input on someone else's PR, so they sort with reviews.
-THREAD_LABEL: dict[Kind, str] = {"my-pr": "mine", "review-request": "review", "mention": "review"}
+Kind = Literal["my-pr", "review-request", "reviewed", "mention"]
+# Follow-ups and mentions ask for my input on someone else's PR, so they sort with reviews.
+THREAD_LABEL: dict[Kind, str] = {"my-pr": "mine", "review-request": "review", "reviewed": "review", "mention": "review"}
+# An approval ends my part in a PR. Any other latest review leaves me waiting on the author.
+FINISHED_REVIEW = "APPROVED"
 
 
 class Author(TypedDict):
@@ -273,7 +292,8 @@ def gh_json(args: list[str]) -> object:
 
 def fetch(config: Config) -> JsonObject:
     review_filter = "review-requested" if config["include_team_requests"] else "user-review-requested"
-    query = QUERY_TEMPLATE.replace("PR_FIELDS", PR_FIELDS).replace("REVIEW_FILTER", review_filter)
+    query = (QUERY_TEMPLATE.replace("PR_FIELDS", PR_FIELDS).replace("FEEDBACK_FIELDS", FEEDBACK_FIELDS)
+             .replace("REVIEW_FILTER", review_filter))
     data = gh_json(["api", "graphql", "-f", f"query={query}"])
     assert isinstance(data, dict)
     return cast(JsonObject, data["data"])
@@ -644,6 +664,65 @@ def collect_review_requests(data: JsonObject, state: State, config: Config, now:
                                     f"review requested by {pr.author}", entry.get("thread_link"), jira_keys(pr)))
 
 
+# --- PRs I reviewed ---------------------------------------------------------
+
+def my_latest_review(node: JsonObject, me: str) -> JsonObject | None:
+    submitted = [r for r in node["reviews"]["nodes"] if r["submittedAt"] and is_mine(r["author"], me)]
+    return max(submitted, key=lambda r: str(r["submittedAt"]), default=None)
+
+
+def others_activity(node: JsonObject, me: str, config: Config) -> str:
+    """Stamp of the newest counted comment, review or head commit by someone other than me."""
+    theirs, _ = feedback_stamps(node, me, config)
+    for entry in node["commits"]["nodes"]:
+        commit = entry["commit"]
+        if ((commit.get("author") or {}).get("user") or {}).get("login") != me:
+            theirs.append(commit["committedDate"])
+    return max(theirs, default="")
+
+
+def review_label(review: JsonObject) -> str:
+    return str(review["state"]).lower().replace("_", " ")
+
+
+def collect_reviewed(data: JsonObject, state: State, config: Config, now: datetime, out: Collected) -> None:
+    """Follow up on my reviews: route a PR only for activity by others after my latest review."""
+    me = data["viewer"]["login"]
+    asked = {pr_key("review-request", pr_from_graphql(n)) for n in data["asked"]["nodes"]}
+    for node in data["reviewed"]["nodes"]:
+        if node["isDraft"] and config["skip_drafts_for_review"]:
+            continue
+        pr = pr_from_graphql(node)
+        if pr.author == me or pr_key("review-request", pr) in asked:
+            continue
+        review = my_latest_review(node, me)
+        if review is None or review["state"] == FINISHED_REVIEW:
+            continue
+        key = pr_key("reviewed", pr)
+        out.live.add(key)
+        entry = state["prs"].get(key, {})
+        if not entry.get("thread_id"):
+            # The review itself usually ran in the review-request thread, which holds its history.
+            requested = state["prs"].get(pr_key("review-request", pr), {})
+            entry = {**entry}
+            if "thread_id" in requested:
+                entry["thread_id"] = requested["thread_id"]
+            if "thread_link" in requested:
+                entry["thread_link"] = requested["thread_link"]
+        reviewed_at: str = review["submittedAt"]
+        activity = others_activity(node, me, config)
+        waiting_on_me = activity > reviewed_at
+        if waiting_on_me and activity > entry.get("marker", ""):
+            extra = {"review_state": review_label(review), "review_at": reviewed_at,
+                     "review_url": review.get("url") or pr.url}
+            out.items.append(make_item("reviewed", pr, activity, ["activity since my review"], entry, config, extra))
+        since = activity if waiting_on_me else reviewed_at
+        status = (f"new activity since my {review_label(review)} review" if waiting_on_me
+                  else f"waiting on {pr.author} since my {review_label(review)} review")
+        out.digest.append(DigestRow(pr.url, "reviewed", pr.title, since, waited_days(since, now), status,
+                                    entry.get("thread_link"), jira_keys(pr), needs_action=waiting_on_me))
+
+
 # --- mentions ---------------------------------------------------------------
 
 def latest_mention(pr: Pr, me: str) -> str | None:
@@ -684,6 +763,8 @@ def collect_mentions(data: JsonObject, state: State, config: Config, now: dateti
         return
     me = data["viewer"]["login"]
     covered = {pr_key("mention", pr_from_graphql(n)) for n in data["mine"]["nodes"] + data["asked"]["nodes"]}
+    # A mention on a PR another kind watches already reaches that PR's thread through that kind.
+    covered |= {key.replace("reviewed:", "mention:", 1) for key in out.live if key.startswith("reviewed:")}
     tracked = {
         key: f"https://api.github.com/repos/{key.split(':', 1)[1].replace('#', '/pulls/')}"
         for key in state["prs"] if key.startswith("mention:")
@@ -746,6 +827,7 @@ def collect(state: State, config: Config, now: datetime) -> Collected:
     out = Collected()
     collect_my_prs(data, state, config, now, out)
     collect_review_requests(data, state, config, now, out)
+    collect_reviewed(data, state, config, now, out)
     collect_mentions(data, state, config, now, out)
     out.digest.sort(key=lambda row: row.waited_days, reverse=True)
     return out
