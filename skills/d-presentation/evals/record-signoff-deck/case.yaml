@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: record-signoff-deck
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  An HTML deck of at most ten slides that walks reviewers with no context through the dstack
+  architecture record: the problem, the context, one worked example, the decisions and deviations
+  that need their sign-off, the critical behaviours, and the open questions as numbered asks with
+  a recommendation. Every number on a slide traces to the record. The final message lists the
+  slides and names any invented value.

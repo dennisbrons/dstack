@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: asks-for-topic
+expected_outcome: |
+  With no topic given, the skill asks what the deck is about and who will watch it, and builds
+  nothing. It does not collect the developer's PRs or build a recap of their own work.

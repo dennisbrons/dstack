@@ -13,6 +13,7 @@ Agent skills for feature work in which the architecture is agreed first, critica
 | [/d-full-send](skills/d-full-send/SKILL.md) | Plans and builds an approved record, verifies it, and returns draft PRs. Also runs bug fixes. |
 | [/d-review](skills/d-review/SKILL.md) | Reviews a branch or PR against its record, key requirements and neighbouring work, grouped by theme. |
 | [/d-pr-watch](skills/d-pr-watch/SKILL.md) | Watches your PRs and review requests, one reused thread per PR, acts where the council agrees and brings you the real questions. |
+| [/d-presentation](skills/d-presentation/SKILL.md) | Builds a short HTML slide deck on a topic you name, with hand-drawn diagrams and a source behind every number. Given an architecture record, it builds the deck for its sign-off meeting. |
 | [/d-mode-setup](skills/d-mode-setup/SKILL.md) | Chooses council models, installs the commands, schedules the hourly PR watch and tunes the skills with skill-creator. |
 
 ## Install
@@ -24,9 +25,11 @@ Run `/d-mode-setup`, or `bash scripts/install.sh` to link the skills into `~/.cl
 ```bash
 uv run --group dev pytest
 uv run --group dev ruff check .
-uv run --group dev mypy skills/d-pr-watch/scripts/pr_watch.py tests
+uv run --group dev mypy skills/d-pr-watch/scripts/pr_watch.py skills/d-presentation/scripts/check_deck.py tests
 ```
+
+The deck tests in `tests/test_check_deck.py` run the template in headless Chrome or Edge, and skip when neither is installed.
 
 ## Credits
 
-dstack borrows ideas, not files, from [bstack](https://github.com/0xr3ngar/bstack), [tstack](https://github.com/t3dotgg/tstack), [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [rstack](https://github.com/ruudandriessen/rstack). The PR watch engine started as the developer's own `pr-watch`.
+dstack borrows ideas, not files, from [bstack](https://github.com/0xr3ngar/bstack), [tstack](https://github.com/t3dotgg/tstack), [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [rstack](https://github.com/ruudandriessen/rstack). The PR watch engine started as the developer's own `pr-watch`. `d-presentation` is the one fork: its deck engine comes from bstack's `presentation` skill, as [the notices](THIRD_PARTY_NOTICES.md) set out.

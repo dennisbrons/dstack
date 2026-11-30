@@ -1,6 +1,6 @@
 ---
 name: d-mode
-description: "Start dstack work here. Routes a feature, bug, architecture question, PR review or PR watch request to the right dstack mode, with the architecture agreed first and critical tests locked before any code. Use it whenever the developer types /d-mode, asks to build or redesign a feature, fix a bug properly, review a PR, or set up dstack, even if they do not name dstack."
+description: "Start dstack work here. Routes a feature, bug, architecture question, PR review, PR watch or presentation request to the right dstack mode, with the architecture agreed first and critical tests locked before any code. Use it whenever the developer types /d-mode, asks to build or redesign a feature, fix a bug properly, review a PR, or set up dstack, even if they do not name dstack."
 license: MIT
 compatibility: "Needs T3 Code with the t3-code MCP server, git and an authenticated GitHub CLI. Confluence and Jira through the Atlassian MCP server."
 ---
@@ -21,6 +21,7 @@ Start the reply with `Route: <route>. <one-sentence reason>`. When two routes fi
 | Tests | Write or check the critical tests for an approved record, or check a branch's test changes | [d-tests](../d-tests/SKILL.md) |
 | Review | Review a branch or a PR, the developer's own or someone else's | [d-review](../d-review/SKILL.md) |
 | PR watch | Check open PRs for feedback, failing checks or review requests | [d-pr-watch](../d-pr-watch/SKILL.md) |
+| Presentation | A deck or slides on a topic the developer names, such as a record for its sign-off meeting | [d-presentation](../d-presentation/SKILL.md) |
 | Setup | Choose council models, tune the skills, install the commands | [d-mode-setup](../d-mode-setup/SKILL.md) |
 | Question | Explain code, a decision or a spec | Answer directly from the code, the history and the spec |
 
