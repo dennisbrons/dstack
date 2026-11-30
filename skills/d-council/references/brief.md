@@ -26,14 +26,18 @@ push, or move the checkout. Read-only git is fine.
 
 ## Scoring
 Score 0 to 10 for your focus only. 10 means you found nothing a builder or user would trip over.
-Lower the score only for a finding you can cite: a path and line, a spec section, or a
-contradiction between two quoted statements. Give each finding a severity:
-blocker (the intended case is wrong), should (a real bug callers will hit, or a broken written
-rule), serious nit (a readability or naming problem a maintainer will pay for), or nit
-(preference). Give the exact edit for each finding. At most three notes that do not lower the score.
+A finding is a blocker (the intended case is wrong) or a should (a real bug callers will hit,
+a broken written rule, or text a builder or test author would read as a different behaviour).
+Only findings lower the score, and each needs a citation: a path and line, a spec section, or a
+contradiction between two quoted statements. Give the exact edit for each.
+
+Spend your read on findings. Wording, phrasing, naming, formatting and style are not findings
+when the meaning is clear, because one agent can fix them in a single pass and the code review
+catches the rest. Put at most five of them under Polish, one line each with the edit, and only
+when a maintainer would pay for leaving them. Leave out pure preference.
 
 ## Report
 Write <report path>, at most 600 words. The first line is `Score: <integer 0-10>`. Then a
-one-sentence verdict, numbered findings with severity, evidence and edit, and notes.
+one-sentence verdict, numbered findings with severity, evidence and edit, and the Polish list.
 End your reply with REPORT <report path>.
 ```

@@ -45,6 +45,9 @@ While members run, check each report as it arrives. For every finding:
 1. Verify it against the record, the spec or the code it cites. Reject what you cannot verify, with the reason.
 2. Reject a finding that reopens a developer decision, and add it to the brief's settled list.
 3. Accept the rest and write down the exact edit.
+4. Treat a wording, naming or style finding whose meaning is already clear as polish, whatever severity the seat gave it. Text that a builder or test author could read as a different behaviour stays a finding.
+
+Do not verify, debate or rerun seats over polish. A council round costs every seat a full read, and polish does not change what gets built. Collect the polish items across seats for the finish.
 
 When two seats disagree and the evidence cannot settle it, keep both positions in two or three lines each and take the question to the developer. Do not average them.
 
@@ -56,4 +59,6 @@ Other skills act on council consensus without asking the developer. A finding ha
 
 Apply the accepted edits and append the round to the review log of the record or plan. Start another round with fresh members and a "since round N" section listing the edits and the rejected findings with reasons.
 
-Stop when every seat scores 9 or higher and the round produced no accepted finding. Stop at three rounds regardless, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
+Stop when every seat scores 9 or higher and the round produced no accepted blocker or should. Polish never starts a round. Stop at three rounds regardless, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
+
+After the last round, hand the polish list to one agent, or apply it yourself when it is short, in a single pass with no council review. In code mode, return the polish list with the findings instead: `d-review` turns the items worth a maintainer's time into serious-nit comments.

@@ -42,7 +42,7 @@ Lead with the verdict: "sign off", "look at these points first" or "do not merge
 3. **Key requirements.** Each one, and whether it holds.
 4. **Open questions** for the developer, numbered.
 
-Drop nits. Keep blockers, shoulds and serious nits.
+Drop nits. Keep blockers, shoulds and serious nits. The council's findings are the blockers and shoulds. Its polish list holds the candidate serious nits: keep the ones a maintainer would pay for leaving.
 
 ## Posting
 
