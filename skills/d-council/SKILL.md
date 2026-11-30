@@ -36,6 +36,17 @@ Resolve models with `orchestrator_capabilities` and the position lines in `~/.co
 
 Announce the size and its reason, the seats, models, effort and round cap in one line.
 
+### When a model hits a limit
+
+Rate and usage limits are shared across every session, so a busy day can leave one model or provider out for hours. Waiting for the reset stalls the whole build, and dropping the seat leaves its focus unreviewed. Move the seat instead:
+
+1. A delegate fails with a rate limit, a usage or quota limit, an overloaded error or a 429. Mark that model limited for the rest of this council, and its provider too when the error names the account or the provider.
+2. Rerun the seat with the same brief on the next model in the position lines that is not limited. Prefer a model no other seat in this round uses, so the seats keep different views. Then take any other available model from `orchestrator_capabilities` that is not limited, Claude first, then Codex. Never Haiku.
+3. Say the swap in one line ("failure seat: Opus limited, moved to Sonnet") and record it in the review log, so the developer can tell which model reviewed what.
+4. When every allowed model is limited, stop the round. Tell the developer which models are limited and when they reset, if the error says. Do not pass a round with a seat missing.
+
+A limit is not a timeout. A seat that timed out or returned no score still counts as `no score`. A seat moved to another model after a limit gets its report from that model.
+
 ## Run a round
 
 Write one brief per seat from [the brief template](references/brief.md) into `<work folder>/council/r<N>-<seat>.brief.md`. Fill in the request's key requirements, at most five per seat, split across seats when there are more. Launch all seats at once with `delegate_task`, `isolation: "shared"`, `role: "review"` and the seat's model in `target`. Each member writes only its report.

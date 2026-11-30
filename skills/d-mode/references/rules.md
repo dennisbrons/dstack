@@ -31,7 +31,7 @@ A claim needs a source: a path and line, a command and its output, a spec sectio
 
 ## Agents
 
-Resolve models with `orchestrator_capabilities` and the position lines in `~/.config/dstack/council.md`. Prefer Claude models, and use Codex models where a second vendor's view adds something, as `d-council` sets out. Never substitute a model the developer named without asking.
+Resolve models with `orchestrator_capabilities` and the position lines in `~/.config/dstack/council.md`. Prefer Claude models, and use Codex models where a second vendor's view adds something, as `d-council` sets out. Never substitute a model the developer named without asking, with one exception: when a model hits a rate or usage limit, move the work to another available model as `d-council` describes under "When a model hits a limit", and say so.
 
 Run every agent at the effort in `council.md`, medium by default. Raise one agent to high for one run only, and name the reason in the announcement line, when:
 
