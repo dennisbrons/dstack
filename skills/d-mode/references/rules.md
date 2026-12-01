@@ -8,6 +8,8 @@ Apply the `unslop` skill (`~/.claude/skills/unslop/SKILL.md`) to everything you 
 
 > Read ~/.claude/skills/unslop/SKILL.md and apply it to everything you write.
 
+Write a draft for someone else, such as a Slack message, a PR comment or a Confluence section, at the shortest length that still carries the ask. The developer will ask for more when they want it.
+
 ## Who decides what
 
 The developer decides these, always. Bring each one back with the evidence and a recommendation, as a numbered question:

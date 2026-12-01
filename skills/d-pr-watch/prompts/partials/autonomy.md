@@ -26,5 +26,5 @@ What acting means:
 
 ## When you are done
 
-- If anything needs me: start the reply with one bold line that names the PR and what you need, list the questions as a numbered list with your recommendation for each, mark this thread unread with `t3_thread_organize` action `mark_unread`, and wait.
+- If anything needs me: start the reply with one bold line that names the PR and what you need, list the questions as a numbered list with your recommendation for each, and wait.
 - If nothing needs me: write a short log of what you did, with links to each comment and commit, then settle this thread with `t3_thread_organize` action `settle`. PR watch wakes it when new activity arrives.

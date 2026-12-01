@@ -30,7 +30,7 @@ council-4: <provider>/<model> <effort>
 
 ## 3. Schedule the PR watch
 
-Ask whether to run [d-pr-watch](../d-pr-watch/SKILL.md) every hour. On yes, create one task with `schedule_task`: an interval of 3600000 ms and the prompt `/d-pr-watch hourly`. The engine skips runs outside the working hours in `~/.claude/pr-watch/config.json`. Check `list_scheduled_tasks` first and update an existing task instead of adding a second one.
+Ask whether to run [d-pr-watch](../d-pr-watch/SKILL.md) every hour. On yes, create one task with `schedule_task`: an interval of 3600000 ms, the prompt `/d-pr-watch hourly` and `bindToCurrentThread: false`. Each run then gets a new thread instead of rereading every earlier run, and settles the threads of the runs before it. The engine skips runs outside the working hours in `~/.claude/pr-watch/config.json`. Check `list_scheduled_tasks` first and update an existing task instead of adding a second one.
 
 ## 4. Tune the skills
 

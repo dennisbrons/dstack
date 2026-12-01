@@ -19,7 +19,7 @@ Seat between one and four members. Every member costs a full read of the materia
 
 | Size | Signal |
 | --- | --- |
-| 1 | A small diff in one area that changes no contract, no data shape and no test, and the existing tests cover it. Typo, config value, a fix with a clear reproduction. |
+| 1 | Prose: a draft, a message, a page summary, research notes. Also a small diff in one area that changes no contract, no data shape and no test, and the existing tests cover it. Typo, config value, a fix with a clear reproduction. |
 | 2 | A normal change in one area: new behaviour behind an existing contract, or a refactor that the locked tests pin down. |
 | 3 | The change crosses areas or repos, changes a contract or data shape, or touches a critical behaviour. A record for a small feature under an existing spec. |
 | 4 | A new area, a migration, a multi-PR redesign, or anything touching security, permissions, tenant data or concurrency. A record that becomes a new spec. |
@@ -70,6 +70,6 @@ Other skills act on council consensus without asking the developer. A finding ha
 
 Apply the accepted edits and append the round to the review log of the record or plan. Start another round with fresh members and a "since round N" section listing the edits and the rejected findings with reasons.
 
-Stop when every seat scores 9 or higher and the round produced no accepted blocker or should. Polish never starts a round. Stop at four rounds regardless, in every mode, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
+Stop when the round produced no accepted blocker or should. Scores show where each seat stands, but do not hold a round open on their own: fresh seats always find something to dock a point for. Polish never starts a round. Stop at four rounds regardless, in every mode, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
 
 After the last round, hand the polish list to one agent, or apply it yourself when it is short, in a single pass with no council review. In code mode, return the polish list with the findings instead: `d-review` turns the items worth a maintainer's time into serious-nit comments.

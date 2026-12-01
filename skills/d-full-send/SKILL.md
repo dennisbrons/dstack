@@ -30,6 +30,8 @@ Run the write-and-lock part of [d-tests](../d-tests/SKILL.md) for each PR's crit
 
 ## 4. Build
 
+Before every builder launch, including a restart or a "build it" later in the same thread, read the record's Status line again. If it does not read `approved`, do not launch: say the record needs sign-off. A build on an unsettled design is the most expensive way to find out it was wrong.
+
 For each PR, in plan order, start a builder with `t3_thread_launch` in its own worktree from the PR's base, or build it inline when the plan says so. Give the builder [the build brief](references/build-brief.md). The builder:
 
 - makes the locked tests pass without changing them,
@@ -51,6 +53,6 @@ For each PR, after the builder hands back:
 
 ## 6. Deliver
 
-Open each PR as a draft with `gh pr create --draft --assignee @me`. Write the description with the unslop skill: the problem, the record it implements with a link, one diagram of the change, the critical behaviours and how they were verified, and any red test changes with their approval. Hand each PR to [d-pr-watch](../d-pr-watch/SKILL.md).
+Open each PR as a draft with `gh pr create --draft --assignee @me`. Write the description with the unslop skill: the problem, the record it implements with a link, one diagram of the change, the critical behaviours and how they were verified, and any red test changes with their approval. Hand each PR to [d-pr-watch](../d-pr-watch/SKILL.md), then `unwatch_pull_request` it in this thread. Its PR thread takes the updates from then on, and every update that reaches this thread rereads the whole build.
 
 Report the PR links, checks, verification results, council scores and remaining gaps in the thread where the work started.

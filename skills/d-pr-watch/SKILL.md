@@ -33,7 +33,9 @@ The argument "hourly" means the scheduled run. Without it, this is a run I start
 
 ### 1. Poll
 
-Run `ENGINE poll --hourly` for the hourly run, or `ENGINE poll` otherwise. On `{"skipped": "<reason>"}` reply "PR watch skipped: <reason>." and stop. Otherwise you get `{"items": [...], "gone": [...], "digest": [...]}`. If `items` and `gone` are both empty, skip to the report.
+The hourly run starts in a new thread each hour, so it never rereads earlier runs. First rename this thread to `PR watch hourly <YYYY-MM-DD HH:MM>` with `t3_thread_update`, so the next run can find it.
+
+Run `ENGINE poll --hourly` for the hourly run, or `ENGINE poll` otherwise. On `{"skipped": "<reason>"}` reply "PR watch skipped: <reason>.", settle this thread with `t3_thread_organize` and stop. Otherwise you get `{"items": [...], "gone": [...], "digest": [...]}`. If `items` and `gone` are both empty, skip to the report.
 
 Each item has a `kind`:
 
@@ -69,4 +71,4 @@ A gone PR was merged or closed, or my review request was answered. It is old wor
 2. One line per routed item: the PR link, what happened, and the thread `link` verbatim. Gone PRs get one line in total, such as "Closed out 20 merged or reviewed PRs and settled their threads." Do not list them.
 3. A "Waiting on you" list from the `digest` rows where `needs_action` is true, longest wait first, with the thread link. If none: "Nothing is waiting on you."
 
-For the hourly run, when nothing was routed and nothing waits on me, reply with one line and settle this thread with `t3_thread_organize` so it does not ask for my attention.
+For the hourly run, settle the earlier hourly threads, because this report replaces theirs: list the unsettled threads with `t3_thread_list` and `titleContains: "PR watch hourly"`, and settle each one except this thread with `t3_thread_organize`. When nothing was routed and nothing waits on me, reply with one line and settle this thread too.
