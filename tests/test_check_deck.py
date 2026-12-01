@@ -64,8 +64,11 @@ def test_template_has_no_layout_problems(deck: Path) -> None:
 
 @needs_browser
 def test_text_wider_than_its_box_is_reported(deck: Path) -> None:
-    edit(deck / "content.js", 'title: "Search", lines: ["find a book"]',
-         'title: "Search the whole catalogue", lines: ["find a book"]')
+    edit(
+        deck / "content.js",
+        'title: "Search", lines: ["find a book"]',
+        'title: "Search the whole catalogue", lines: ["find a book"]',
+    )
     assert problems_of(deck) == ['slide 2: the text "Search the whole catalogue" is wider than its box']
 
 
@@ -77,19 +80,40 @@ def test_shape_outside_the_drawing_is_reported(deck: Path) -> None:
 
 @needs_browser
 def test_title_on_two_lines_is_reported(deck: Path) -> None:
-    edit(deck / "index.html", "<h1>A buyer now pays on one page</h1>",
-         "<h1>A buyer now pays on one page instead of walking through three separate pages first</h1>")
+    edit(
+        deck / "index.html",
+        "<h1>A buyer now pays on one page</h1>",
+        "<h1>A buyer now pays on one page instead of walking through three separate pages first</h1>",
+    )
     assert any(p.startswith("slide 3: the title") and "wraps" in p for p in problems_of(deck))
 
 
 @needs_browser
-def test_missing_scene_and_tour_are_reported(deck: Path) -> None:
+def test_missing_scene_is_reported(deck: Path) -> None:
     edit(deck / "index.html", 'data-scene="fixes"', 'data-scene="bugs"')
-    edit(deck / "index.html", 'data-tour="fixes"', 'data-tour="bugs"')
-    assert problems_of(deck) == [
-        'slide 5: TOURS has no tour named "bugs"',
-        'slide 5: SCENES has no scene named "bugs"',
-    ]
+    assert problems_of(deck) == ['slide 5: SCENES has no scene named "bugs"']
+
+
+@needs_browser
+def test_clawd_without_its_tour_is_reported(deck: Path) -> None:
+    edit(
+        deck / "index.html",
+        '<p class="eyebrow">3 · Bugs</p>',
+        '<span class="clawd" data-clawd data-tour="bugs"></span><p class="eyebrow">3 · Bugs</p>',
+    )
+    assert problems_of(deck) == ['slide 5: TOURS has no tour named "bugs"']
+
+
+@needs_browser
+def test_a_click_that_shows_nothing_is_reported(deck: Path) -> None:
+    edit(deck / "content.js", 'text: "deleted", step: 2 }', 'text: "deleted", step: 4 }')
+    assert problems_of(deck) == ["slide 3: nothing appears on step 3, so that click does nothing"]
+
+
+@needs_browser
+def test_circle_outside_the_drawing_is_reported(deck: Path) -> None:
+    edit(deck / "content.js", "  fixes: [", '  fixes: [ { kind: "circle", x: 1180, y: 300, r: 60, fill: "blue" },')
+    assert problems_of(deck) == ['slide 5: the circle "circle" leaves the 1200 by 560 drawing']
 
 
 @needs_browser
@@ -101,7 +125,7 @@ def test_screenshots_cover_every_slide(deck: Path, tmp_path: Path) -> None:
 
 @needs_browser
 def test_card_that_grows_off_the_slide_is_reported(deck: Path) -> None:
-    long_quote = "<p class=\"quote\">" + "Your bank declined the card, so try another one. " * 12 + "</p>"
+    long_quote = '<p class="quote">' + "Your bank declined the card, so try another one. " * 12 + "</p>"
     edit(deck / "index.html", '<p class="quote">Your bank declined the card.</p>', long_quote)
     assert 'slide 4: the div.card "Now" runs off the slide' in problems_of(deck)
 
@@ -122,6 +146,11 @@ def test_heading_in_another_tones_color_is_reported(deck: Path) -> None:
 
 @needs_browser
 def test_low_contrast_text_is_reported(deck: Path) -> None:
-    edit(deck / "index.html", '<p class="lede">Each line says what works now.</p>',
-         '<p class="lede" style="color: #cccccc">Each line says what works now.</p>')
-    assert problems_of(deck) == ['slide 5: the text "Each line says what works now." has contrast 1.6 on its background, below 4.5']
+    edit(
+        deck / "index.html",
+        '<p class="lede">Each line says what works now.</p>',
+        '<p class="lede" style="color: #cccccc">Each line says what works now.</p>',
+    )
+    assert problems_of(deck) == [
+        'slide 5: the text "Each line says what works now." has contrast 1.5 on its background, below 4.5'
+    ]

@@ -5,7 +5,7 @@
 }
 
 :root {
-  --paper: #ffffff;
+  --paper: #faf8f3;
   --ink: #1d1d1f;
   --graphite: #6e6e73;
   --hairline: #d2d2d7;
@@ -90,7 +90,15 @@ h1 { font-size: var(--t-h1); font-weight: 700; letter-spacing: -0.03em; line-hei
 .sources { margin-top: auto; font-size: 13px; color: var(--graphite); }
 .sources a { color: inherit; }
 
-body.still .slide { transition: none; }
+/* Steps: a part with data-step waits for its click, then fades in. SVG groups only fade,
+   because a CSS transform would replace a rotated shape's transform attribute. */
+[data-step] { transition: opacity 0.45s ease, transform 0.45s ease; }
+.pending { opacity: 0; pointer-events: none; }
+.slide :not(g)[data-step].pending { transform: translateY(12px); }
+.ring path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s ease 0.2s; }
+.ring.pending path { stroke-dashoffset: var(--ring-length); transition: none; }
+
+body.still .slide, body.still [data-step], body.still .ring path { transition: none; }
 
 .clawd { position: absolute; left: 0; top: 0; z-index: 5; width: clamp(110px, 9.6vw, 150px); cursor: pointer; }
 .clawd-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }

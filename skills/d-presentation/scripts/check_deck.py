@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 WINDOW = "1440,810"
-# Long enough for the font to load and every Clawd tour to reach its last pose.
+# Long enough for the font to load and, in a deck with Clawd, every tour to reach its last pose.
 VIRTUAL_TIME_MS = 9000
 END_OF_TOUR_MS = 30000
 
@@ -63,8 +63,15 @@ def find_browser(explicit: str | None) -> str:
 
 
 def headless(browser: str, *args: str) -> str:
-    command = [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={WINDOW}",
-               f"--virtual-time-budget={VIRTUAL_TIME_MS}", *args]
+    command = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        f"--window-size={WINDOW}",
+        f"--virtual-time-budget={VIRTUAL_TIME_MS}",
+        *args,
+    ]
     done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=120, check=False)
     return done.stdout
 
@@ -93,7 +100,7 @@ def screenshots(deck: Path, browser: str, slides: int, out: Path) -> list[Path]:
     shots = []
     for number in range(1, slides + 1):
         shot = out / f"s{number}.png"
-        headless(browser, f"--screenshot={shot}", f"{index}?still&at={END_OF_TOUR_MS}#{number}")
+        headless(browser, f"--screenshot={shot}", f"{index}?still&end&at={END_OF_TOUR_MS}#{number}")
         shots.append(shot)
     return shots
 
