@@ -70,6 +70,6 @@ Other skills act on council consensus without asking the developer. A finding ha
 
 Apply the accepted edits and append the round to the review log of the record or plan. Start another round with fresh members and a "since round N" section listing the edits and the rejected findings with reasons.
 
-Stop when every seat scores 9 or higher and the round produced no accepted blocker or should. Polish never starts a round. Stop at three rounds regardless, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
+Stop when every seat scores 9 or higher and the round produced no accepted blocker or should. Polish never starts a round. Stop at four rounds regardless, in every mode, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
 
 After the last round, hand the polish list to one agent, or apply it yourself when it is short, in a single pass with no council review. In code mode, return the polish list with the findings instead: `d-review` turns the items worth a maintainer's time into serious-nit comments.
