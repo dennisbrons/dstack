@@ -21,7 +21,7 @@ Seat between one and four members. Every member costs a full read of the materia
 | --- | --- |
 | 1 | Prose: a draft, a message, a page summary, research notes. Also a small diff in one area that changes no contract, no data shape and no test, and the existing tests cover it. Typo, config value, a fix with a clear reproduction. |
 | 2 | A normal change in one area: new behaviour behind an existing contract, or a refactor that the locked tests pin down. |
-| 3 | The change crosses areas or repos, changes a contract or data shape, or touches a critical behaviour. A record for a small feature under an existing spec. |
+| 3 | The change crosses areas or repos, changes a contract or data shape, or touches a critical behaviour. A record for a small feature under an existing spec. A diff of more than 1,000 changed lines, whatever it touches: on PRs of that size, human reviewers found many points a one- or two-seat council missed. |
 | 4 | A new area, a migration, a multi-PR redesign, or anything touching security, permissions, tenant data or concurrency. A record that becomes a new spec. |
 
 The developer's word overrides the score. When a caller passes a size, such as `d-full-send` from its plan, use it. Say the size and the signal that set it in the announcement line.
@@ -56,7 +56,7 @@ While members run, check each report as it arrives. For every finding:
 1. Verify it against the record, the spec or the code it cites. Reject what you cannot verify, with the reason.
 2. Reject a finding that reopens a developer decision, and add it to the brief's settled list.
 3. Accept the rest and write down the exact edit.
-4. Treat a wording, naming or style finding whose meaning is already clear as polish, whatever severity the seat gave it. Text that a builder or test author could read as a different behaviour stays a finding.
+4. Treat a wording, naming or style finding whose meaning is already clear as polish, whatever severity the seat gave it. Text that a builder or test author could read as a different behaviour stays a finding. So does a false statement in a code comment, a README, an API description or the PR text, however small: readers act on it, and reviewers flag it.
 
 Do not verify, debate or rerun seats over polish. A council round costs every seat a full read, and polish does not change what gets built. Collect the polish items across seats for the finish.
 

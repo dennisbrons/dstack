@@ -46,13 +46,15 @@ When a builder reports a wrong record, pause the build and go to [d-architect](.
 For each PR, after the builder hands back:
 
 1. Run the guard part of [d-tests](../d-tests/SKILL.md). Red lines go to the developer.
-2. Run the repo's checks: build, the full test suite, lint, format and type check. Fix what the change broke.
-3. Run the repo's own agent reviewers and evals when it has them.
-4. Verify on the real system: run every behaviour the PR delivers through the product, the CLI or the API, and record what happened in `<work folder>/verify.md`. A green unit test does not show that the feature works. Say plainly what you could not verify.
-5. Run [d-review](../d-review/SKILL.md) in internal mode on the PR. Send accepted findings back to the builder, then check again.
+2. Run the repo's checks: build, the full test suite, lint, format and type check. Fix what the change broke. Read the runner's pass and fail counts as well as its exit code, because some runners exit 0 with failures.
+3. Break each critical behaviour once: make the smallest edit to the implementation that breaks it, run its locked test, write the test that failed into `<work folder>/verify.md`, then restore the code. A critical test that stays green under that edit cannot fail, so rewrite it with the developer.
+4. Name the CI job that runs each critical test, and link a green run of this PR's head that ran it. A test behind a skip flag or an env var that CI does not set, or a file the CI of this branch does not pick up, counts as not run. A CI fix on a PR based on `main` does not cover test files that exist only on this branch.
+5. Run the repo's own agent reviewers and evals when it has them.
+6. Verify on the real system: run every behaviour the PR delivers through the product, the CLI or the API, and record what happened in `<work folder>/verify.md`. A green unit test does not show that the feature works. Say plainly what you could not verify.
+7. Run [d-review](../d-review/SKILL.md) in internal mode on the PR. Send accepted findings back to the builder, then check again.
 
 ## 6. Deliver
 
-Open each PR as a draft with `gh pr create --draft --assignee @me`. Write the description with the unslop skill: the problem, the record it implements with a link, one diagram of the change, the critical behaviours and how they were verified, and any red test changes with their approval. Hand each PR to [d-pr-watch](../d-pr-watch/SKILL.md), then `unwatch_pull_request` it in this thread. Its PR thread takes the updates from then on, and every update that reaches this thread rereads the whole build.
+Open each PR as a draft with `gh pr create --draft --assignee @me`. Write the description with the unslop skill from the final branch, after the last fix, so it describes the code that ships: the problem, the record it implements with a link, one diagram of the change, the critical behaviours and how they were verified with the CI job that runs each test, a Deviations section from the record, and a Changed tests section from the guard with each red change and its approval. Hand each PR to [d-pr-watch](../d-pr-watch/SKILL.md), then `unwatch_pull_request` it in this thread. Its PR thread takes the updates from then on, and every update that reaches this thread rereads the whole build.
 
 Report the PR links, checks, verification results, council scores and remaining gaps in the thread where the work started.

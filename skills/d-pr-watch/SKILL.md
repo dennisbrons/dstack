@@ -25,7 +25,8 @@ When the argument contains "brief", do only this section and stop. It opens no t
 4. Read each PR's state with one call per PR: `gh pr view <url> --json isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,latestReviews,reviewRequests,body,updatedAt,baseRefName,headRefName`. Ignore bot reviews. Within a theme, sort the PRs in merge order: a PR whose base is another's head goes after it, fixes for something broken now go first, drafts last.
 5. A row's thread is its `thread_link`. For a row without one, call `t3_thread_search` with `query: <row url>` and `limit: 5`, and take a match whose title or linked PR is that PR. Do not list all threads.
 6. Write the brief: a bold first line with how many PRs need me, how many are mine and the oldest wait. Per theme a `###` heading starting with `[mine]`, `[review]` or `[mine + review]`, one sentence on the theme, then one numbered line per PR with its link, mine or review, the wait when it needs me, and its thread link. Under each, one bullet on what it does and one on its state, starting with a bold label: **Ready to merge**, **Needs rebase**, **Needs branch update**, **Changes requested**, **Waiting on review**, **Settled, nothing needed** or **Draft**.
-7. Keep it short. No tables.
+7. When `include_team_requests` is false in the config, end with one line saying that PRs which request only a team are left out, and that setting it to true brings them in.
+8. Keep it short. No tables.
 
 ## Full run
 
@@ -63,12 +64,12 @@ After the send or launch succeeds, record it: `ENGINE ack --key "<item.key>" --m
 
 ### 5. Close out gone PRs
 
-A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. Then, if its thread is idle and not settled, settle it with `t3_thread_organize`. Leave a running thread alone, because it may be finishing work I approved, and leave alone a thread this run just routed an item to. A `review-request` goes gone once I submit a review, and its thread often gets the `reviewed` item in the same run.
+A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. Then, if its thread is idle and not settled, settle it with `t3_thread_organize`, unless its last message asks me a question: leave that thread open and list it in the report as "merged with a question to you open". Leave a running thread alone, because it may be finishing work I approved, and leave alone a thread this run just routed an item to. A `review-request` goes gone once I submit a review, and its thread often gets the `reviewed` item in the same run.
 
 ### 6. Report
 
 1. A bold first line when this run woke or started a thread, for example "**PR watch: 2 threads woken, 1 new review. Oldest wait: #277, 13 days.**"
 2. One line per routed item: the PR link, what happened, and the thread `link` verbatim. Gone PRs get one line in total, such as "Closed out 20 merged or reviewed PRs and settled their threads." Do not list them.
-3. A "Waiting on you" list from the `digest` rows where `needs_action` is true, longest wait first, with the thread link. If none: "Nothing is waiting on you."
+3. A "Waiting on you" list from the `digest` rows where `needs_action` is true, longest wait first, with the thread link. If none: "Nothing is waiting on you." For a row that has waited more than three working days, add one next step on the same line, such as asking a named reviewer, opening a thread for the PR, or closing it. A row that repeats every hour with no next step teaches me to skip the list.
 
 For the hourly run, settle the earlier hourly threads, because this report replaces theirs: list the unsettled threads with `t3_thread_list` and `titleContains: "PR watch hourly"`, and settle each one except this thread with `t3_thread_organize`. When nothing was routed and nothing waits on me, reply with one line and settle this thread too.

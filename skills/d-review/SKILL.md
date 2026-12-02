@@ -22,10 +22,10 @@ A review is only as good as the context it is checked against. A diff read alone
 
 ## 2. Gather the context
 
-1. The PR title, description, commits and existing review threads, so you do not repeat what others said.
-2. The architecture record or tech spec the change implements, and its behaviours.
+1. The PR title, description, commits and existing review threads, so you do not repeat what others said. When the PR is a cherry-pick, backport or port of another PR, list the original PR's threads that have no reply or fix first, and check whether this PR carries the same problem. A point nobody answered on the original is copied into every port.
+2. The architecture record or tech spec the change implements, and its behaviours, plus the documents it links for testing, rollout and operations. Check the PR against their requirement IDs, because the people who wrote them will.
 3. The Jira ticket and its epic. Derive the key requirements from them. If none are stated, propose a list and mark which ones are guesses.
-4. Neighbouring work in the same theme: PRs that share the Jira key or the feature name, sibling tickets under the epic, and related T3 threads. Note where this PR depends on them, conflicts with them or repeats them.
+4. Neighbouring work in the same theme: PRs that share the Jira key or the feature name, open PRs that change the same files (`gh pr list --state open --search <path>`), the author's own open PRs, sibling tickets under the epic, and related T3 threads. For each new exported type, route or field, compare its name and fields with the matches. Write the searches you ran and what they found into the report, or "none found", so the reader can tell a clean result from a skipped search. Note where this PR depends on them, conflicts with them or repeats them.
 
 ## 3. Run the council
 
@@ -38,7 +38,7 @@ Only comment on code the PR changed, unless unchanged code has a real bug, data 
 Lead with the verdict: "sign off", "look at these points first" or "do not merge", and the gist in at most three lines. Then:
 
 1. **Themes.** Group the findings into the two to four themes they belong to, such as "export paging", "error handling" or "fit with the filter refactor in #412". One line each.
-2. **Comments.** A numbered list, worst first. For each: the file and line, the severity, whether it has council consensus, the proposed comment text and, for the developer only, why it matters. Use a question for an uncertain point. Never tag people.
+2. **Comments.** A numbered list, worst first. For each: the file and line, the severity, whether it has council consensus, the proposed comment text and, for the developer only, why it matters. Use a question for an uncertain point. A point about production, a deployed release branch, the team's practice or another repo's automation is uncertain unless the report cites the check behind it: authors know their own system, and most pushback on these reviews came from such claims. Never tag people.
 3. **Key requirements.** Each one, and whether it holds.
 4. **Open questions** for the developer, numbered.
 

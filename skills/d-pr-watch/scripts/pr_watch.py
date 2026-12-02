@@ -466,6 +466,26 @@ def feedback_stamps(node: JsonObject, me: str, config: Config) -> tuple[list[str
     return theirs, mine
 
 
+def unanswered_bot_threads(node: JsonObject, me: str, config: Config) -> list[str]:
+    """Return the start stamps of unresolved threads a bot opened that I never replied to.
+
+    Bots do not count as feedback, so without this a bot's open point on my PR stays
+    invisible until it merges past it.
+    """
+    stamps: list[str] = []
+    for thread in node["reviewThreads"]["nodes"]:
+        comments = thread["comments"]["nodes"]
+        if thread["isResolved"] or not comments:
+            continue
+        opener = comments[0]["author"]
+        if opener is None or opener["__typename"] != "Bot" or is_counted(opener, me, config):
+            continue
+        if any(is_mine(c["author"], me) for c in comments[1:]):
+            continue
+        stamps.append(comments[0]["createdAt"])
+    return sorted(stamps)
+
+
 def failing_checks(node: JsonObject) -> tuple[list[str], str]:
     """Return (names of failing checks on the head commit, commit date)."""
     commits = node["commits"]["nodes"]
@@ -629,7 +649,11 @@ def collect_my_prs(data: JsonObject, state: State, config: Config, now: datetime
             status.append(node["reviewDecision"].lower().replace("_", " "))
         if idle_teams:
             status.append(f"no review yet from {', '.join(idle_teams)}")
-        since = waiting[0] if waiting else (committed if failing else node["createdAt"] if idle_teams else "")
+        bot_waiting = unanswered_bot_threads(node, me, config)
+        if bot_waiting:
+            status.append(f"{len(bot_waiting)} bot thread(s) with no reply")
+        since = waiting[0] if waiting else (committed if failing else bot_waiting[0] if bot_waiting
+                                            else node["createdAt"] if idle_teams else "")
         out.digest.append(DigestRow(pr.url, "my-pr", pr.title, since or node["createdAt"],
                                     waited_days(since or node["createdAt"], now),
                                     "; ".join(status) or "open", entry.get("thread_link"),

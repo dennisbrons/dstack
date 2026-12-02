@@ -28,10 +28,11 @@ Read these and cite each one in the record:
 
 1. The request in the developer's words, unchanged, with their explicit decisions quoted.
 2. The governing spec and the decisions already in it.
-3. Neighbouring features: sibling tickets under the epic, open PRs in the same theme, other records under the same parent spec. Note what constrains this feature and what it will affect.
-4. Conventions of the lower layers: the team plugin and the platform skills. Reuse what they define instead of restating it.
-5. Best practice for this kind of problem, from primary sources you name.
-6. The diagrams in these sources: `.drawio` files, PNG and SVG images, Confluence attachments. Read them as [the diagram rules](references/diagrams.md) describe.
+3. The documents the spec, the ticket and the epic link to for testing, rollout and operations, such as a test strategy, a test catalogue or a runbook, including Jira tickets that hold them. When there is no spec, the repo's own docs on these. Map each requirement in them, by its ID or heading, to a behaviour, or write why it does not apply. Reviewers check a PR against these documents, so a requirement the record skipped comes back as a review round.
+4. Neighbouring features: sibling tickets under the epic, open PRs in the same theme, other records under the same parent spec, and the developer's own open PRs and T3 threads in the same area. Note what constrains this feature and what it will affect.
+5. Conventions of the lower layers: the team plugin and the platform skills. Reuse what they define instead of restating it.
+6. Best practice for this kind of problem, from primary sources you name.
+7. The diagrams in these sources: `.drawio` files, PNG and SVG images, Confluence attachments. Read them as [the diagram rules](references/diagrams.md) describe.
 
 Do not read the implementation to decide the design. To learn what exists today, send one read-only scout with: "List the modules, public contracts, data stores and external calls that this request touches, with paths. Report facts only, no recommendations." The current state tells you what must migrate. It does not limit the design.
 
@@ -41,6 +42,8 @@ Before you write the record, talk the design through with the developer. Archite
 
 1. Show what you found: the governing spec, the decisions you inherit, the neighbours that constrain this, and what the scout reported.
 2. Draw the context diagram and give two or three shapes the design could take, in one table: what each looks like, what it costs, what it rules out later. Recommend one. For a complicated design, draw each shape in draw.io and show its PNG inline with a link to the `.drawio` file, as [the diagram rules](references/diagrams.md) describe.
+   When the design works around a limit in a system another team owns, one of the shapes is "the owner fixes it", with its cost, its wait and who to ask. Offer it even when the developer has already set a direction. A workaround of someone else's system tends to be reverted once its owners see it, and they may fix the limit faster than the workaround ships.
+   When the design depends on how another system behaves, such as which timestamp a filter uses or what an API returns on an edge case, check that behaviour on the real system before you recommend a shape, and quote the call and its output in the record. A fake in a unit test repeats your assumption, so only the real system can show it is wrong.
 3. Ask the questions only the developer can answer, numbered. Typical ones: what we promise users or other teams, which parts must stay stable, which trade-off they prefer.
 4. When the developer is writing or updating a tech spec themselves, act as a co-author. Suggest structure, challenge vague sections, propose diagrams and point out where a decision lacks a reason.
 

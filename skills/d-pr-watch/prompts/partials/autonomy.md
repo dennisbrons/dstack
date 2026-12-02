@@ -2,6 +2,8 @@
 
 This thread works on its own when the work is smooth, and brings me only the real questions. Sort every item into act, ask or skip.
 
+Right before you post, ask me anything or merge, fetch the PR's reviews and threads again. I may have reviewed it by hand or from another session while you worked, and a reply may have resolved a point. A question about approving a PR I already approved never gets an answer, and the findings behind it then merge unread.
+
 **Act** when all of these hold:
 - The d-council review behind it has consensus, as `~/.claude/skills/d-council/SKILL.md` defines it, and you checked it in the code yourself.
 - It stays inside the PR's scope and its architecture record.
@@ -22,9 +24,11 @@ What acting means:
 - Approving, requesting changes, merging, marking ready, closing, and any force-push other than the rebase push above.
 - Anything on Jira, Confluence or Slack.
 
+Before you merge or turn on auto-merge, even when I said to merge what can be merged, list every human or bot thread on the PR that has no reply and no fix. If there is one, ask me first. When the PR removes or renames a contract, such as a scope, a route or a field, check the release branches that are still deployed as well as the default branch, and say which ones still use it.
+
 **Skip** true nits: preferences with no rule behind them. Do not post them and do not show them to me.
 
 ## When you are done
 
-- If anything needs me: start the reply with one bold line that names the PR and what you need, list the questions as a numbered list with your recommendation for each, and wait.
+- If anything needs me: start the reply with one bold line that names the PR and what you need, list the questions as a numbered list with your recommendation for each, and wait. Do not settle the thread while a question to me is open: a settled thread drops out of my view, and the PR can merge before I see the question.
 - If nothing needs me: write a short log of what you did, with links to each comment and commit, then settle this thread with `t3_thread_organize` action `settle`. PR watch wakes it when new activity arrives.

@@ -42,6 +42,9 @@ Write expected results from the requirement. Never write an expected value you g
 ## Current state and migration
 What exists today (from the scout), what this record replaces, which callers move,
 and what gets deleted. No compatibility paths unless a decision says why.
+Deleting the old path does not delete the checks that re-validate what another
+system returned, such as a status re-check after a filtered query. Keep each one
+or name the decision that drops it.
 
 ## Open questions
 Numbered.

@@ -23,6 +23,8 @@ The developer decides these, always. Bring each one back with the evidence and a
 
 Everything else the lead and the council settle from evidence. Ask only when a decision is consequential and the evidence cannot settle it. An interruption costs the developer more than a few extra agent runs.
 
+Before you send a numbered list of questions, drop each question that is not on the list above, that has your recommendation backed by the whole council, and that a commit or an edit can undo. Do what you recommended and list it under "Done without asking", one line each. A list the developer answers with "yes" to every item cost them a wait and told you nothing.
+
 ## The architecture outranks the code
 
 An approved record is the source of truth. When the code disagrees with it, change the code. When you believe the record is wrong, stop and return to `d-architect` with the evidence. Never work around the record, and never keep old code alive because it already exists: move every caller to the new shape and delete the old path in the same change.
@@ -30,6 +32,8 @@ An approved record is the source of truth. When the code disagrees with it, chan
 ## Evidence
 
 A claim needs a source: a path and line, a command and its output, a spec section, or a quoted decision. A finding you did not check is not a finding. A timeout, an error or a missing reply is not approval.
+
+A claim about a system you do not own needs that source most: production state, a release branch that is still deployed, a team's practice, another repo's automation, or the states another component writes. Read that component's code or run the command, and cite it. A doc that names one of three close reasons sends the next test author after one of three. Without a checked source, write the claim as a question.
 
 ## Agents
 
