@@ -57,7 +57,7 @@ Collect the `review-request` items that have a project and either no PR thread o
 ### 4. Route each item
 
 - **A PR thread exists.** If it is settled, call `t3_thread_organize` with `unsettle` first. Then `t3_thread_send` it `PR watch: read <item.reconcile_file> in full and follow it.`, plus the related threads it has not seen. Use `mode: "queue"` when it is running, starting or queued, and `mode: "auto"` otherwise.
-- **No PR thread.** Call `t3_thread_launch` with `title: item.thread_title`, `runtimeMode: "full-access"` and the message `Read <item.prompt_file> in full and follow it. It is your task for this thread.` plus the related threads. With a project, pass `projectId` and `workspaceStrategy: {type: "worktree", baseRef: "origin/" + item.base_ref}`. Without one, pass `scratch: true`.
+- **No PR thread.** Call `t3_thread_launch` with `title: item.thread_title`, `runtimeMode: "full-access"` and the message `Read <item.prompt_file> in full and follow it. It is your task for this thread.` plus the related threads. With a project, first run `git -C <project workspace root> fetch origin <item.base_ref>`, because a stacked PR's base is a feature branch the checkout may never have fetched, and the launch fails on a ref that does not resolve. Then pass `projectId` and `workspaceStrategy: {type: "worktree", baseRef: "origin/" + item.base_ref}`. Without one, pass `scratch: true`.
 
 After the send or launch succeeds, record it: `ENGINE ack --key "<item.key>" --marker "<item.marker>" --url "<item.url>" --thread-id "<thread id>" --thread-link "<thread link>"`.
 
