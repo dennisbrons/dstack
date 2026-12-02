@@ -24,6 +24,7 @@ Do not work around it.
 - Move every caller to the new shape and delete the old path in this PR. No shims, no old and new
   side by side, no code kept because it already exists.
 - Follow the repo's AGENTS.md, CLAUDE.md and contributing rules.
+- To pick up a newer base, rebase onto `origin/<base>` and push with `--force-with-lease`. Never merge the base in.
 - Run the repo's build, tests, lint and type check before you hand back.
 - Commit on the branch. Do not open a PR.
 

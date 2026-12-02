@@ -19,7 +19,7 @@ The developer decides these, always. Bring each one back with the evidence and a
 3. Any change to an existing test that the test guard marks red.
 4. Anything the council could not agree on, and any question about intent or requirements.
 5. Writes outside the repo and its PRs: Confluence, Jira, Slack.
-6. Approving, requesting changes, merging, marking ready, closing, force-pushing.
+6. Approving, requesting changes, merging, marking ready, closing, and any force-push other than the rebase push under Branches.
 
 Everything else the lead and the council settle from evidence. Ask only when a decision is consequential and the evidence cannot settle it. An interruption costs the developer more than a few extra agent runs.
 
@@ -51,6 +51,10 @@ Keep work state in `<main checkout>/.local/dstack/<slug>/`. Get the main checkou
 ## Status
 
 End each phase with one line: the phase, its result and the next phase. When you need the developer, start the reply with one bold line that says what you need.
+
+## Branches
+
+Bring a branch up to date by rebasing it onto its base, never by merging the base in: `git fetch origin <base>`, then `git rebase origin/<base>`. For a stacked PR the base is the branch below. Merge commits from the base bury the PR's own commits and make the history harder to review. Push the rebased branch with `git push --force-with-lease`, which refuses when someone else pushed in the meantime. That is the only force-push you may make without asking, and only on the developer's own branch.
 
 ## PRs
 

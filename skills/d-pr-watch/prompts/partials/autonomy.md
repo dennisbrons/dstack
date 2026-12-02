@@ -9,7 +9,7 @@ This thread works on its own when the work is smooth, and brings me only the rea
 - It can be undone with a commit or by editing a comment.
 
 What acting means:
-- On my PR: commit and push the fix (never force-push), reply to the thread with what changed and the commit, resolve threads you fixed, fix CI failures the PR caused, and reply to questions the code or the spec answers.
+- On my PR: commit and push the fix as a new commit. When the branch needs its base, rebase onto `origin/{{base_ref}}` and push with `--force-with-lease`, never merge the base in. No other force-push. reply to the thread with what changed and the commit, resolve threads you fixed, fix CI failures the PR caused, and reply to questions the code or the spec answers.
 - On someone else's PR: post the comments that have consensus and a severity of blocker, should or serious nit, as one review with the COMMENT event. Inline where GitHub allows, in the review body otherwise.
 - Start every comment or reply you post on your own with this line, so readers know an agent wrote it:
   `> [!NOTE]`
@@ -19,7 +19,7 @@ What acting means:
 - Seats that disagree, or a reviewer you disagree with and the council does not settle.
 - Intent, requirements, scope, or anything the ticket and spec do not answer.
 - Any change to tests or to the architecture record, and anything the test guard marks red.
-- Approving, requesting changes, merging, marking ready, closing, force-pushing.
+- Approving, requesting changes, merging, marking ready, closing, and any force-push other than the rebase push above.
 - Anything on Jira, Confluence or Slack.
 
 **Skip** true nits: preferences with no rule behind them. Do not post them and do not show them to me.
