@@ -53,7 +53,7 @@ Each item has a `kind`:
 
 ### 3. Start PR guides
 
-Collect the `review-request` items that have a project and either no PR thread or the reason "new head". If there are any, call `write_pull_request_guides` once with their URLs and do not wait.
+Collect the `review-request` items that have a project and either no PR thread or the reason "new head". If there are any, call `write_pull_request_guides` once with their URLs and do not wait. Guides are optional: the PR threads work without them. If the call fails, for example because guides are off or no project in this environment is a checkout of the repo, retry once without the PRs the error names, then note the failure in one report line and carry on with step 4.
 
 ### 4. Route each item
 
