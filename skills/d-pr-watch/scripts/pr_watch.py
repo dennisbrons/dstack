@@ -327,13 +327,20 @@ def interval_run_due(state: State, config: Config, now: datetime) -> str | None:
     return None
 
 
+PARTIAL = re.compile(r"\{\{>\s*([\w-]+)\s*\}\}")
+PARTIAL_DEPTH = 3
+
+
 def fill(template_name: str, values: dict[str, str]) -> str:
     text = (PROMPTS_DIR / f"{template_name}.md").read_text(encoding="utf-8")
-    text = re.sub(
-        r"\{\{>\s*([\w-]+)\s*\}\}",
-        lambda m: (PROMPTS_DIR / "partials" / f"{m.group(1)}.md").read_text(encoding="utf-8").rstrip("\n"),
-        text,
-    )
+    # Partials may include partials; the depth cap stops a partial that includes itself.
+    for _ in range(PARTIAL_DEPTH):
+        text, count = PARTIAL.subn(
+            lambda m: (PROMPTS_DIR / "partials" / f"{m.group(1)}.md").read_text(encoding="utf-8").rstrip("\n"),
+            text,
+        )
+        if not count:
+            break
     for name, value in values.items():
         text = text.replace("{{" + name + "}}", value)
     return text

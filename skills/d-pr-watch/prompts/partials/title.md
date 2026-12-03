@@ -1,0 +1,1 @@
+Keep this thread's title as `<state> {{kind_emoji}} <topic> {{title_tail}}`, with the state emoji that "Thread titles" in `~/.claude/skills/d-mode/references/rules.md` describes. Replace any other title, such as an old `[pr:...]` one. The topic says what the PR changes in at most six plain words, with no PR number, Jira key, brackets or prefix such as `feat:`.

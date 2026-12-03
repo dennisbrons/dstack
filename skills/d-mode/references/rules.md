@@ -10,7 +10,26 @@ Apply the `unslop` skill (`~/.claude/skills/unslop/SKILL.md`) to everything you 
 
 Write a draft for someone else, such as a Slack message, a PR comment or a Confluence section, at the shortest length that still carries the ask. The developer will ask for more when they want it.
 
-Give every thread you start or rename a title of a few plain words that says what the work is. Any emoji goes first, without brackets. Jira keys and PR numbers go last, as in `✅ ✏️ Retry failed uploads ABC-12 my-service#7`.
+## Thread titles
+
+Name every thread `<state> <kind> <topic> <Jira keys> <PR numbers>` with `t3_thread_update`, as in `✅ ✏️ Retry failed uploads ABC-12 my-service#7`. The topic is a few plain words that say what the work is. Emojis go first, without brackets.
+
+Set the state as the first call of every turn, and again right before the turn ends:
+- 🛠️ working, including while you wait on your own delegates or subthreads inside the turn.
+- At the end of the turn, the first of these that holds:
+  1. 🙋 a question or a sign-off waits on the developer.
+  2. 🔴 blocked on something you cannot fix on your own, such as failing CI, a conflict, missing access or a broken environment.
+  3. ⏳ waiting on others: reviewers, the author, CI, delegates or subthreads still running, or another thread.
+  4. ✅ done, with nothing left for the developer. On a PR, approved and ready to merge.
+- Only d-pr-watch sets 🟣 merged and ⚫ closed.
+
+The kind says what the thread does, and changes when the work does:
+- 📐 design: d-architect, and design talk in d-mode.
+- ✏️ building or the developer's own PR: d-full-send, d-tests, the bug route and my-pr threads.
+- 🔍 reviewing someone else's work: d-review, and review and mention threads.
+- 📊 analysis, a report or a deck: d-presentation and analyses.
+
+A thread that fits none of these gets no kind emoji.
 
 ## Who decides what
 

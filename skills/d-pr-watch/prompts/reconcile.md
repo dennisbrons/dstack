@@ -15,4 +15,6 @@ If this thread is settled, it is awake again now. Reconcile your work with the n
 
 {{nudge_block}}
 
+{{>title}}
+
 Use the unslop skill for everything you write.

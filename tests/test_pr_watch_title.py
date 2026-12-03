@@ -22,7 +22,8 @@ def test_a_title_that_is_only_a_key_keeps_the_original() -> None:
     assert pr_watch.title_topic("ABC-12") == "ABC-12"
 
 
-@pytest.mark.parametrize("kind", ["my-pr", "review-request", "reviewed", "mention"])
-def test_every_pr_prompt_tells_the_thread_its_title_format(kind: pr_watch.Kind) -> None:
-    prompt = pr_watch.fill(kind, {"kind_emoji": pr_watch.KIND_EMOJI[kind], "title_tail": "ABC-12 my-service#7"})
-    assert f"`<state> {pr_watch.KIND_EMOJI[kind]} <topic> ABC-12 my-service#7`" in prompt
+@pytest.mark.parametrize("template", ["my-pr", "review-request", "reviewed", "mention", "reconcile", "cap"])
+def test_every_pr_prompt_and_wake_up_tells_the_thread_its_title_format(template: str) -> None:
+    prompt = pr_watch.fill(template, {"kind_emoji": "🔍", "title_tail": "ABC-12 my-service#7"})
+    assert "`<state> 🔍 <topic> ABC-12 my-service#7`" in prompt
+    assert "Thread titles" in prompt

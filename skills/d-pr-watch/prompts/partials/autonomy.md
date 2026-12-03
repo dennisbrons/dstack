@@ -30,15 +30,7 @@ Before you merge or turn on auto-merge, even when I said to merge what can be me
 
 ## Thread title
 
-Keep this thread's title as `<state> {{kind_emoji}} <topic> {{title_tail}}`, set with `t3_thread_update`. Replace any other title, such as an old `[pr:...]` one, in the same way. The topic says what the PR changes in at most six plain words, with no PR number, Jira key, brackets or prefix such as `feat:`.
-
-The state is one emoji. Set 🛠️ (working) as the first call of every turn. At the end of the turn, right before you ask or settle, set the first of these that holds:
-1. 🙋 a question to me is open.
-2. 🔴 blocked: CI, a conflict or a change request that you cannot fix on your own.
-3. ⏳ waiting on reviewers, the author or CI.
-4. ✅ approved and ready to merge.
-
-PR watch sets 🟣 merged and ⚫ closed, so never set those yourself.
+{{>title}}
 
 ## When you are done
 
