@@ -30,5 +30,6 @@ Before you merge or turn on auto-merge, even when I said to merge what can be me
 
 ## When you are done
 
+- First rewrite this PR's ledger at `~/.claude/pr-watch/ledgers/{{repo}}/{{number}}.md`, in at most 10 lines. It is notes for tuning dstack, never posted anywhere. Rewrite the whole file so it stays a current picture, not a log: what the first version got wrong, the kinds of comments and pushback by type (such as "missing test" or "contract change"), and council findings you rejected that a reviewer later raised. Write "nothing yet" when there is nothing.
 - If anything needs me: start the reply with one bold line that names the PR and what you need, list the questions as a numbered list with your recommendation for each, and wait. Do not settle the thread while a question to me is open: a settled thread drops out of my view, and the PR can merge before I see the question.
 - If nothing needs me: write a short log of what you did, with links to each comment and commit, then settle this thread with `t3_thread_organize` action `settle`. PR watch wakes it when new activity arrives.

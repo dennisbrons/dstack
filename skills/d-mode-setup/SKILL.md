@@ -36,7 +36,7 @@ Ask whether to run [d-pr-watch](../d-pr-watch/SKILL.md) every hour. On yes, crea
 
 dstack should learn the developer's habits from what they had to correct, not from guesses.
 
-1. Read the recent history: T3 threads that used dstack (`t3_thread_search` for `d-mode`, `d-full-send`, `d-review`, `d-pr-watch`), and their council reports in `.local/dstack/*/council/`.
+1. Read the recent history: T3 threads that used dstack (`t3_thread_search` for `d-mode`, `d-full-send`, `d-review`, `d-pr-watch`), and their council reports in `.local/dstack/*/council/`. Read the PR ledgers in `~/.claude/pr-watch/ledgers/` too, and once this pass is done, delete the ledgers of PRs that have merged or closed.
 2. Find corrections that came up more than once: the developer overriding a decision, rewording output, rejecting a finding, or repeating an instruction.
 3. For each, propose one change to one skill: the skill, the problem with two quotes as evidence, and the exact edit. Add an instruction only when it prevents a failure you saw. Prefer deleting a rule that caused the failure over adding a new one.
 4. Ask the developer which changes to make.
