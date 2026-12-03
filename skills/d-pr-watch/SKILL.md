@@ -64,7 +64,7 @@ After the send or launch succeeds, record it: `ENGINE ack --key "<item.key>" --m
 
 ### 5. Close out gone PRs
 
-A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. Then, if its thread is idle and not settled, settle it with `t3_thread_organize`, unless its last message asks me a question: leave that thread open and list it in the report as "merged with a question to you open". Leave a running thread alone, because it may be finishing work I approved, and leave alone a thread this run just routed an item to. A `review-request` goes gone once I submit a review, and its thread often gets the `reviewed` item in the same run.
+A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. If the PR merged or closed (`gh pr view <gone.url> --json state`), replace the emoji at the start of its thread's title with 🟣 for merged or ⚫ for closed, using `t3_thread_update`. Renaming does not wake the thread. Then, if the thread is idle and not settled, settle it with `t3_thread_organize`, unless its last message asks me a question: leave that thread open and list it in the report as "merged with a question to you open". Leave a running thread alone, because it may be finishing work I approved, and leave alone a thread this run just routed an item to. A `review-request` goes gone once I submit a review, and its thread often gets the `reviewed` item in the same run.
 
 ### 6. Report
 

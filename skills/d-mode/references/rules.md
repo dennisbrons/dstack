@@ -10,6 +10,8 @@ Apply the `unslop` skill (`~/.claude/skills/unslop/SKILL.md`) to everything you 
 
 Write a draft for someone else, such as a Slack message, a PR comment or a Confluence section, at the shortest length that still carries the ask. The developer will ask for more when they want it.
 
+Give every thread you start or rename a title of a few plain words that says what the work is. Any emoji goes first, without brackets. Jira keys and PR numbers go last, as in `✅ ✏️ Retry failed uploads ABC-12 my-service#7`.
+
 ## Who decides what
 
 The developer decides these, always. Bring each one back with the evidence and a recommendation, as a numbered question:

@@ -125,7 +125,10 @@ query($q: String!, $n: Int!) {
 
 Kind = Literal["my-pr", "review-request", "reviewed", "mention"]
 # Follow-ups and mentions ask for my input on someone else's PR, so they sort with reviews.
-THREAD_LABEL: dict[Kind, str] = {"my-pr": "mine", "review-request": "review", "reviewed": "review", "mention": "review"}
+KIND_EMOJI: dict[Kind, str] = {"my-pr": "✏️", "review-request": "🔍",
+                               "reviewed": "🔍", "mention": "🔍"}
+# A new thread starts working at once; it sets its own state emoji from then on.
+WORKING_EMOJI = "🛠️"
 # An approval ends my part in a PR. Any other latest review leaves me waiting on the author.
 FINISHED_REVIEW = "APPROVED"
 
@@ -382,6 +385,24 @@ def jira_keys(pr: Pr) -> list[str]:
     return sorted(set(JIRA_KEY.findall(f"{pr.title} {pr.head_ref.upper()}")))
 
 
+CONVENTIONAL_PREFIX = re.compile(r"^[a-z]+(\([^)]*\))?!?:\s*")
+
+
+def title_topic(title: str) -> str:
+    """The PR title without Jira keys, empty brackets or a conventional-commit prefix."""
+    topic = re.sub(r"[\[(]\s*[\])]", "", JIRA_KEY.sub("", title))
+    return CONVENTIONAL_PREFIX.sub("", topic.strip(" :-|/")).strip(" :-|/") or title
+
+
+def title_tail(pr: Pr) -> str:
+    """The Jira keys and PR number that end every PR thread title."""
+    return " ".join([*jira_keys(pr), f"{pr.repo.split('/')[-1]}#{pr.number}"])
+
+
+def thread_title(kind: Kind, pr: Pr) -> str:
+    return f"{WORKING_EMOJI} {KIND_EMOJI[kind]} {title_topic(pr.title)} {title_tail(pr)}"
+
+
 def pr_key(kind: Kind, pr: Pr) -> str:
     return f"{kind}:{pr.repo}#{pr.number}"
 
@@ -421,6 +442,8 @@ def make_item(kind: Kind, pr: Pr, marker: str, reasons: list[str], entry: PrEntr
         "reasons": ", ".join(reasons),
         "rounds": str(rounds),
         "nudge_block": "",
+        "kind_emoji": KIND_EMOJI[kind],
+        "title_tail": title_tail(pr),
         **extra,
     }
     return Item(
@@ -438,7 +461,7 @@ def make_item(kind: Kind, pr: Pr, marker: str, reasons: list[str], entry: PrEntr
         rounds=rounds,
         thread_id=entry.get("thread_id"),
         thread_link=entry.get("thread_link"),
-        thread_title=f"[pr:{THREAD_LABEL[kind]}] {pr.repo.split('/')[-1]}#{pr.number}",
+        thread_title=thread_title(kind, pr),
         prompt_file=write_outbox(key, "prompt", fill(kind, values)),
         reconcile_file=write_outbox(key, "reconcile", fill(reconcile_template(rounds, config), values)),
     )
