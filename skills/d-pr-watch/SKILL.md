@@ -15,6 +15,12 @@ Always start from GitHub, never from the thread list. The engine asks `gh` for t
 
 The goal is that a smooth PR needs nothing from me. Each PR's thread reviews, answers and fixes what the council agrees on, settles itself, and wakes up when there is new activity. Only real questions reach me. The prompts in `prompts/` hold the per-PR rules, and `prompts/partials/autonomy.md` sets what a thread may do on its own.
 
+## Models
+
+- Lookups run on `claude-haiku-5-5` at low effort: reading the poll output, finding each PR's thread, listing threads and reading PR state for the brief. Run them through `delegate_task` on that model when this thread runs on another model. Keep them here when this thread already runs on Haiku.
+- Every council for a PR review gives its Claude seat to `claude-sonnet-5-5` at low effort, in place of the first Claude line in `~/.config/dstack/council.md`. The other seats are filled as `d-council` sets out.
+- Haiku never takes a council seat. This skill sets low effort for the seats it runs, in place of the effort in `council.md`.
+
 ## Brief mode
 
 When the argument contains "brief", do only this section and stop. It opens no threads and changes no PR state.
