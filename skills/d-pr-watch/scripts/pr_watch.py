@@ -11,6 +11,7 @@ poll [--scheduled | --hourly] [--peek]
                     when the last hourly run is more recent than the interval. With
                     --peek, print only the digest and leave PR state untouched.
 ack                 Record an item as handled once its T3 thread has it.
+link                Record a PR's T3 thread without marking its activity handled.
 forget              Drop a gone PR from state; the dispatcher then settles its thread.
 reset-rounds        Clear a PR's reconcile count after I chose to continue.
 seed                Mark everything currently visible as handled.
@@ -898,6 +899,13 @@ def ack(state: State, key: str, marker: str, url: str, thread_id: str, thread_li
         entry["thread_link"] = thread_link
 
 
+def link(state: State, key: str, url: str, thread_id: str, thread_link: str | None) -> None:
+    entry = state["prs"].setdefault(key, {})
+    entry.update({"url": url, "thread_id": thread_id})
+    if thread_link:
+        entry["thread_link"] = thread_link
+
+
 def collect(state: State, config: Config, now: datetime) -> Collected:
     data = fetch(config)
     out = Collected()
@@ -924,6 +932,11 @@ def main() -> int:
     ack_cmd.add_argument("--url", required=True)
     ack_cmd.add_argument("--thread-id", required=True)
     ack_cmd.add_argument("--thread-link")
+    link_cmd = sub.add_parser("link")
+    link_cmd.add_argument("--key", required=True)
+    link_cmd.add_argument("--url", required=True)
+    link_cmd.add_argument("--thread-id", required=True)
+    link_cmd.add_argument("--thread-link")
     for name in ("forget", "reset-rounds"):
         sub.add_parser(name).add_argument("--key", required=True)
     args = parser.parse_args()
@@ -933,6 +946,11 @@ def main() -> int:
 
     if args.cmd == "ack":
         ack(state, args.key, args.marker, args.url, args.thread_id, args.thread_link)
+        save_state(state)
+        return 0
+
+    if args.cmd == "link":
+        link(state, args.key, args.url, args.thread_id, args.thread_link)
         save_state(state)
         return 0
 

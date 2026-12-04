@@ -56,6 +56,7 @@ Each item has a `kind`:
 2. Call `t3_thread_list` with `allProjects: true`, `includeSubagents: false`, `limit: 100`, and page until `nextCursor` is null. Ignore this thread.
 3. The item's **PR thread** is `item.thread_id` when that thread still exists, settled or not. Settled threads are reused, because they hold the history of every decision on that PR. Otherwise look for a thread whose `pullRequests[].url` equals `item.url`, then `t3_thread_search` with `query: item.head_ref`. An archived thread cannot take messages: treat the item as having no PR thread, and pass the archived thread as a related thread.
 4. Other threads linked to the same PR are **related threads**. List them with `link`, title, `threadId` and status.
+5. When the lookup found a PR thread that is not `item.thread_id`, record it with `ENGINE link --key "<item.key>" --url "<item.url>" --thread-id "<thread id>" --thread-link "<thread link>"`. Do this for every item, also one you leave unrouted, so the digest shows the thread and step 5 closes it out when the PR goes away.
 
 ### 3. Start PR guides
 
