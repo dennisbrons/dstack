@@ -20,7 +20,7 @@ This is the second level of planning and the build. The architecture record says
 
 Write `<work folder>/plan.md` from [the plan format](references/plan.md). Split the work into a few large PRs, each one shippable on its own, stacked when one builds on another. Map every behaviour and every decision to the PR that delivers it. A plan that adds a contract, a dependency or a behaviour the record does not have contradicts the record, so take it to the developer instead of building it.
 
-Size the council for this build with the table in [d-council](../d-council/SKILL.md), once for the plan as a whole and once per PR, and write the sizes into `plan.md`. Each later council call in this build, in plan, tests and code mode, passes the PR's size. A one-line config fix then gets one reviewer while a contract change in the same build gets three or four.
+Size the council for this build with the table in [d-council](../d-council/SKILL.md), once for the plan as a whole and once per PR, and write the sizes into `plan.md`. Each later council call in this build, in plan, tests and code mode, passes the PR's size. A one-line config fix then gets one reviewer while a contract change in the same build gets two seats with two focuses each.
 
 Run [d-council](../d-council/SKILL.md) in plan mode at the plan's size. The plan needs no sign-off unless it contradicts the record.
 

@@ -17,7 +17,7 @@ List `~/.claude/skills/d-*` afterwards and say which commands are available. A n
 
 ## 2. Choose the council
 
-Call `orchestrator_capabilities`. Show which providers can run delegates now and which are off or missing. Propose one model per council position, first to fourth, because `d-council` fills positions in order and sizes each council from one to four. Put Claude models first, strongest first, and a Codex model in the third or fourth position so larger councils get a second vendor. Propose a builder and a test author on different models. Set every line to medium effort. The rules raise single runs to high when the work calls for it. Ask the developer to confirm, then write `~/.config/dstack/council.md`:
+Call `orchestrator_capabilities`. Show which providers can run delegates now and which are off or missing. Propose one model per council position, first to fourth. `d-council` seats the first Claude line and the first Codex line by default, and the later lines only when it adds a seat for a reason. Put the strongest Claude model first and the strongest Codex model second, then the next Claude model and the next Codex model as spares for extra seats and rate limits. Propose a builder and a test author on different models. Set every line to medium effort. The rules raise single runs to high when the work calls for it. Ask the developer to confirm, then write `~/.config/dstack/council.md`:
 
 ```text
 builder: <provider>/<model> <effort>

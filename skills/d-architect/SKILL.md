@@ -57,7 +57,7 @@ Mark a behaviour `critical` when getting it wrong would lose data, break a contr
 
 ## 5. Council review
 
-Run [d-council](../d-council/SKILL.md) in architecture mode on the record. Apply accepted findings, and repeat until the council passes or the round cap is reached. Then render the record and its diagrams with `html_preview` and `html_render`.
+Run [d-council](../d-council/SKILL.md) in architecture mode on the record. Apply accepted findings. When the verdict lists open findings after the round cap, take them to the developer instead of starting another council. Then render the record and its diagrams with `html_preview` and `html_render`.
 
 ## 6. Sign-off
 

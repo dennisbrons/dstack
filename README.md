@@ -8,7 +8,7 @@ Agent skills for feature work in which the architecture is agreed first, critica
 | --- | --- |
 | [/d-mode](skills/d-mode/SKILL.md) | Routes a request to the right mode. Start here. |
 | [/d-architect](skills/d-architect/SKILL.md) | Talks the design through with you, writes the architecture record from the governing tech spec and the neighbouring features, has the council review it, and asks for sign-off. |
-| [/d-council](skills/d-council/SKILL.md) | Reviews a record, plan, tests or diff with seats that each have one focus, on different vendors where possible. |
+| [/d-council](skills/d-council/SKILL.md) | Reviews a record, plan, tests or diff with one Claude seat and one OpenAI seat by default, each with its own focus areas, in at most two rounds. |
 | [/d-tests](skills/d-tests/SKILL.md) | Writes the critical tests from the record, has you confirm them, locks them, and guards later test changes. |
 | [/d-full-send](skills/d-full-send/SKILL.md) | Plans and builds an approved record, verifies it, and returns draft PRs. Also runs bug fixes. |
 | [/d-review](skills/d-review/SKILL.md) | Reviews a branch or PR against its record, key requirements and neighbouring work, grouped by theme. |

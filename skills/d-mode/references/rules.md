@@ -58,11 +58,11 @@ A claim about a system you do not own needs that source most: production state, 
 
 ## Agents
 
-Resolve models with `orchestrator_capabilities` and the position lines in `~/.config/dstack/council.md`. Prefer Claude models, and use Codex models where a second vendor's view adds something, as `d-council` sets out. Never substitute a model the developer named without asking, with one exception: when a model hits a rate or usage limit, move the work to another available model as `d-council` describes under "When a model hits a limit", and say so.
+Resolve models with `orchestrator_capabilities` and the position lines in `~/.config/dstack/council.md`. A council of two or more seats has one Claude model and one OpenAI (Codex) model, as `d-council` sets out. Never substitute a model the developer named without asking, with one exception: when a model hits a rate or usage limit, move the work to another available model as `d-council` describes under "When a model hits a limit", and say so.
 
 Run every agent at the effort in `council.md`, medium by default. Raise one agent to high for one run only, and name the reason in the announcement line, when:
 
-1. The work is size 4 on the `d-council` table.
+1. The work is size 4 on the `d-council` table, or a council seat carries two focuses.
 2. A seat reruns to settle a disagreement the evidence did not settle the first time.
 3. A round failed and the next round rechecks the same area.
 4. The test author writes the tests for a critical behaviour that touches security, permissions, tenant data or money.

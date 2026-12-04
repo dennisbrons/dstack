@@ -9,7 +9,7 @@ If this thread is settled, it is awake again now. Reconcile your work with the n
    - **Obsolete.** Resolved or outdated threads, items a push already fixed, or comments that no longer apply.
    - **Unchanged.**
 3. Keep every decision I already made in this thread. If new activity invalidates one, say which and why, and ask me again instead of overriding it.
-4. Handle the new and changed items as the rules from the start of this thread allow: act on council consensus, ask me the real questions, skip true nits. Run a fresh d-council round on each item you act on.
+4. Handle the new and changed items as the rules from the start of this thread allow: act on council consensus, ask me the real questions, skip true nits. Run one d-council invocation over all the items you act on, not one per item.
 5. If you are in the middle of work I approved, finish the current step, then reconcile.
 6. Finish as the rules say: ask me with a bold first line, or log what you did and settle the thread.
 

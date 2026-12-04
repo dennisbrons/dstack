@@ -1,6 +1,6 @@
 # Seats
 
-Each seat is one focus. A member reviews only through its seat, so the council covers different ground instead of five copies of one review.
+Each row is one focus. A seat reviews only through the focuses it carries, so the council covers different ground instead of several copies of one review.
 
 | Seat | Asks | Architecture | Plan | Tests | Code |
 | --- | --- | --- | --- | --- | --- |
@@ -13,11 +13,11 @@ Each seat is one focus. A member reviews only through its seat, so the council c
 | Correctness | Find an input or state that gives a wrong result. Cite the line. | | | | yes |
 | Standards | Does the change follow the repo's written rules and these standing checks: a refactor that claims no behaviour change keeps every branch and edge case of the old code, comments explain why and not what, names are descriptive, early returns over nested if/else, no magic values outside tests, no try/catch that swallows errors? | | | | yes |
 
-Priority per mode. A council of size N takes the first N seats. The order puts first the seat that catches the most expensive mistake in that mode.
+Priority per mode. The chair hands out focuses in this order, as the size table in the skill sets out. The order puts first the focus that catches the most expensive mistake in that mode.
 
 - Architecture: first principles, ecosystem, behaviour, failure.
 - Plan: first principles, failure, ecosystem, behaviour.
 - Tests: test integrity, behaviour, failure, correctness.
 - Code: correctness, test integrity, standards, first principles. When the diff touches retries, paging, concurrency, partial failure or limits, failure takes the place of standards: the races and half-done writes in such diffs cost more than a style slip.
 
-A council of one has no second seat to disagree with, so the chair checks every finding in the code before accepting it.
+A council of one seat has no second seat to disagree with, so the chair checks every finding in the code before accepting it.
