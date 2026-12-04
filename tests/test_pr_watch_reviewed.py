@@ -115,10 +115,47 @@ def test_an_approved_pr_is_not_watched() -> None:
     assert out.live == set()
 
 
-def test_a_pr_that_still_requests_my_review_is_left_to_the_review_request_kind() -> None:
+def asked_node(reviewed: pr_watch.JsonObject) -> pr_watch.JsonObject:
+    return {**reviewed, "timelineItems": {"nodes": [{"createdAt": BEFORE, "requestedReviewer": user(ME)}]}}
+
+
+def run_with_request(source: pr_watch.JsonObject, current: pr_watch.State | None = None) -> pr_watch.Collected:
+    out = pr_watch.Collected()
+    pr_watch.collect_review_requests(source, current or state(), pr_watch.DEFAULT_CONFIG, NOW, out)
+    pr_watch.collect_reviewed(source, current or state(), pr_watch.DEFAULT_CONFIG, NOW, out)
+    return out
+
+
+def test_a_reply_on_a_pr_that_still_requests_my_review_routes_to_the_review_thread() -> None:
+    reviewed = node([review(ME, "COMMENTED", REVIEW_AT)], comments=[comment(AFTER)])
+    current = state({REQUEST_KEY: {"marker": REVIEWED_HEAD, "url": URL, "thread_id": "t9", "thread_link": "link-9"}})
+    out = run_with_request(data(reviewed, asked=[asked_node(reviewed)]), current)
+    assert [(i.key, i.reasons, i.thread_id) for i in out.items] == [(KEY, ["feedback since my review"], "t9")]
+    assert [(row.kind, row.needs_action) for row in out.digest] == [("review-request", True)]
+    assert "new activity since my commented review" in out.digest[0].status
+
+
+def test_a_push_on_a_pr_that_still_requests_my_review_is_left_to_the_review_request_kind() -> None:
     reviewed = node([review(ME, "COMMENTED", REVIEW_AT)], head=NEW_HEAD)
-    out = run(data(reviewed, asked=[reviewed]))
-    assert out.live == set()
+    current = state({REQUEST_KEY: {"marker": NEW_HEAD, "url": URL, "thread_id": "t9"}})
+    out = run_with_request(data(reviewed, asked=[asked_node(reviewed)]), current)
+    assert out.items == []
+    assert [row.kind for row in out.digest] == ["review-request"]
+
+
+def test_a_new_head_and_a_reply_on_a_requested_pr_wake_its_thread_once() -> None:
+    reviewed = node([review(ME, "COMMENTED", REVIEW_AT)], head=NEW_HEAD, comments=[comment(AFTER)])
+    current = state({REQUEST_KEY: {"marker": REVIEWED_HEAD, "url": URL, "thread_id": "t9"}})
+    out = run_with_request(data(reviewed, asked=[asked_node(reviewed)]), current)
+    assert [i.key for i in out.items] == [REQUEST_KEY]
+
+
+def test_a_routed_reply_on_a_requested_pr_does_not_route_again_after_a_push() -> None:
+    reviewed = node([review(ME, "COMMENTED", REVIEW_AT)], head=NEW_HEAD, comments=[comment(AFTER)])
+    current = state({REQUEST_KEY: {"marker": NEW_HEAD, "url": URL, "thread_id": "t9"},
+                     KEY: {"marker": f"{REVIEWED_HEAD}|{AFTER}", "url": URL, "thread_id": "t9"}})
+    out = run_with_request(data(reviewed, asked=[asked_node(reviewed)]), current)
+    assert out.items == []
 
 
 def test_my_own_pr_is_left_to_the_my_pr_kind() -> None:

@@ -42,7 +42,7 @@ Each item has a `kind`:
 
 - `my-pr`: a PR I opened got feedback, failing CI or needs a reviewer.
 - `review-request`: a PR requests my review, or got a new head since my thread last looked.
-- `reviewed`: a PR I reviewed, where my latest review is not an approval, and someone else pushed or commented after that review. The engine finds these with a `reviewed-by:@me` search on every poll, so a review I submitted from another session or by hand counts too. A PR with nothing new since my review stays in the digest and starts no thread. The item carries the review-request thread when there was one.
+- `reviewed`: a PR I reviewed, where my latest review is not an approval, and someone else pushed or commented after that review. The engine finds these with a `reviewed-by:@me` search on every poll, so a review I submitted from another session or by hand counts too. A PR with nothing new since my review stays in the digest and starts no thread. The item carries the review-request thread when there was one. A PR that still requests my review gets a `reviewed` item too when someone replies or reviews after my review, because GitHub often keeps or re-adds the request and the `review-request` kind only wakes on a new head. Its pushes stay with `review-request`, and when both would fire in one poll only the `review-request` item comes.
 
 ### 2. Find each PR's thread
 
