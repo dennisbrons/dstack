@@ -1,6 +1,6 @@
 ---
 name: d-council
-description: "Review an architecture record, a plan, critical tests or a code change with a council of agents. Each seat has its own focus and, where possible, a model from a different vendor, and the chair checks every finding against the evidence. Use it for /d-council, whenever another dstack skill asks for a council round, or when the developer asks for a second opinion, a multi-model review or a swarm."
+description: "Review an architecture record, a plan, critical tests or a code change with a council of agents. Two seats by default, one Claude and one OpenAI model, each with its own focus areas, at most two rounds per invocation, and the chair checks every finding against the evidence. Use it for /d-council, whenever another dstack skill asks for a council round, or when the developer asks for a second opinion, a multi-model review or a swarm."
 license: MIT
 compatibility: "Needs the t3-code MCP server."
 ---
@@ -9,7 +9,7 @@ compatibility: "Needs the t3-code MCP server."
 
 Read [the rules](../d-mode/references/rules.md) first.
 
-You are the chair. You seat the members, brief them, check what they report and decide. You do not vote. Members on different vendors and with different focus areas catch different mistakes: one model follows a call through every caller, another notices that a requirement disappeared. That is why each seat gets one focus instead of the whole review.
+You are the chair. You seat the members, brief them, check what they report and decide. You do not vote. Members on different vendors and with different focus areas catch different mistakes: one model follows a call through every caller, another notices that a requirement disappeared. That is why each seat gets its own focus areas instead of the whole review, and why the default council is one Claude seat and one OpenAI seat.
 
 ## Start the chair
 
@@ -25,33 +25,43 @@ The chair delegate skips this section. When it cannot start delegates, the first
 
 ### Size it to the work
 
-Seat between one and four members. Every member costs a full read of the material, and the token limits are shared with the build, so a cheap fix gets one reviewer and complex material gets four. Score the work on these signals and take the highest size any signal reaches:
+Every seat costs a full read of the material, and the token limits are shared with the build. The developer prefers two careful seats on two vendors to more seats and more rounds, so the council is two seats unless the work is trivial or the chair concludes it needs more. Score the work on these signals and take the highest size any signal reaches:
 
-| Size | Signal |
-| --- | --- |
-| 1 | Prose: a draft, a message, a page summary, research notes. Also a small diff in one area that changes no contract, no data shape and no test, and the existing tests cover it. Typo, config value, a fix with a clear reproduction. |
-| 2 | A normal change in one area: new behaviour behind an existing contract, or a refactor that the locked tests pin down. |
-| 3 | The change crosses areas or repos, changes a contract or data shape, or touches a critical behaviour. A record for a small feature under an existing spec. A diff of more than 1,000 changed lines, whatever it touches: on PRs of that size, human reviewers found many points a one- or two-seat council missed. |
-| 4 | A new area, a migration, a multi-PR redesign, or anything touching security, permissions, tenant data or concurrency. A record that becomes a new spec. |
+| Size | Signal | Seats | Focuses |
+| --- | --- | --- | --- |
+| 1 | Prose: a draft, a message, a page summary, research notes. Also a small diff in one area that changes no contract, no data shape and no test, and the existing tests cover it. Typo, config value, a fix with a clear reproduction. | 1 | the first focus |
+| 2 | A normal change in one area: new behaviour behind an existing contract, or a refactor that the locked tests pin down. | 2 | the first two, one per seat |
+| 3 | The change crosses areas or repos, changes a contract or data shape, or touches a critical behaviour. A record for a small feature under an existing spec. A diff of more than 1,000 changed lines, whatever it touches. | 2 | the first four, two per seat |
+| 4 | A new area, a migration, a multi-PR redesign, or anything touching security, permissions, tenant data or concurrency. A record that becomes a new spec. | 2 | the first four, two per seat |
 
 The developer's word overrides the score. When a caller passes a size, such as `d-full-send` from its plan, use it. Say the size and the signal that set it in the announcement line.
 
-Later rounds may shrink: reseat only the seats that had accepted findings in the round before, plus one fresh seat when an edit touched an area no remaining seat covers.
+### Add a seat only for a reason
+
+Seat a third member, and a fourth only after the third, when one of these holds. Write the reason in the announcement line and in the verdict:
+
+1. The developer asks for more seats.
+2. The two seats disagree on a blocker or a should, and neither the evidence nor your own read of the code settles it.
+3. Round 1 shows a size 4 area, such as security, permissions, tenant data or concurrency, that neither seat's focuses cover, and a mistake there would ship.
+
+The extra seat takes the next unused focus from the mode's priority list, or the focus of the disputed area, and the next unused model in the position lines. It reviews only that focus or that dispute, not the whole material.
 
 ### Pick the seats and models
 
-Take the first N seats from the mode's priority list in [seats](references/seats.md). When the repo has its own agent reviewers, skip a seat whose focus one of them covers, take the next one, and read their results as one more report.
+Hand out the focuses from the mode's priority list in [seats](references/seats.md) in order: the Claude seat takes the first and third, the OpenAI seat the second and fourth. When the repo has its own agent reviewers, skip a focus one of them covers, take the next one, and read their results as one more report.
 
-Resolve models with `orchestrator_capabilities` and the position lines in `~/.config/dstack/council.md`. Without that file, fill seats with Claude models first, strongest first: Opus, then Fable, then Sonnet. Give the third or fourth seat a Codex model when one is available, so a council of three or more has a second vendor's view. Never seat Haiku on a council. If a provider is unavailable, say so in one line and continue with what is.
+Resolve models with `orchestrator_capabilities` and `~/.config/dstack/council.md`. The Claude seat takes the first Claude line, and the OpenAI seat the first Codex line. Without that file, take the strongest Claude model (Opus, then Fable, then Sonnet) and the strongest Codex model available. When no Codex model can run, take the second Claude model and say so in one line. Never seat Haiku on a council.
 
-Announce the size and its reason, the seats, models, effort and round cap in one line.
+Run a seat that carries two focuses at high effort. It has twice the ground to cover in one read, and a missed finding costs another round. Run a one-focus seat at the effort in `council.md`.
+
+Announce the size and its reason, the seats with their focuses, models, effort and the round cap in one line.
 
 ### When a model hits a limit
 
 Rate and usage limits are shared across every session, so a busy day can leave one model or provider out for hours. Waiting for the reset stalls the whole build, and dropping the seat leaves its focus unreviewed. Move the seat instead:
 
 1. A delegate fails with a rate limit, a usage or quota limit, an overloaded error or a 429. Mark that model limited for the rest of this council, and its provider too when the error names the account or the provider.
-2. Rerun the seat with the same brief on the next model in the position lines that is not limited. Prefer a model no other seat in this round uses, so the seats keep different views. Then take any other available model from `orchestrator_capabilities` that is not limited, Claude first, then Codex. Never Haiku.
+2. Rerun the seat with the same brief on the next model of the same vendor in the position lines that is not limited, so the council keeps two vendors. When that vendor has none left, take the next model in the position lines that is not limited, then any other available model from `orchestrator_capabilities`, Claude first, then Codex. Prefer a model no other seat in this round uses. Never Haiku.
 3. Say the swap in one line ("failure seat: Opus limited, moved to Sonnet") and record it in the review log, so the developer can tell which model reviewed what.
 4. When every allowed model is limited, stop the round. Tell the developer which models are limited and when they reset, if the error says. Do not pass a round with a seat missing.
 
@@ -80,11 +90,15 @@ Other skills act on council consensus without asking the developer. A finding ha
 
 ## Finish
 
-Apply the accepted edits and append the round to the review log of the record or plan. Start another round with fresh members and a "since round N" section listing the edits and the rejected findings with reasons.
+Apply the accepted edits and append the round to the review log of the record or plan.
 
-A later round reviews the changes since round N and what they touch, not the whole material again. Point its briefs at the edits, as a diff or as the changed sections quoted, and in code mode at `git diff <head reviewed in round N>..<new head>`. The rest passed round N. Rereading it costs every seat a full read to find what the last round already had the chance to find.
+A council runs at most two rounds per invocation, in every mode. Round 1 reviews the whole material and has to be thorough, because it is the only full read. Round 2 runs only when round 1 accepted a blocker, or a should whose edit changes behaviour, a contract or a test. It checks that those edits are right and broke nothing they touch:
 
-Stop when the round produced no accepted blocker or should. Scores show where each seat stands, but do not hold a round open on their own: fresh seats always find something to dock a point for. Polish never starts a round. Stop at four rounds regardless, in every mode, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
+- Reseat only the seats whose findings you accepted, on the same models, with a "since round 1" section listing the edits and the rejected findings with reasons.
+- Point its briefs at the edits, as a diff or as the changed sections quoted, and in code mode at `git diff <head reviewed in round 1>..<new head>`. The rest passed round 1, and rereading it costs every seat a full read to find what round 1 already had the chance to find.
+- A should whose edit only rewords text, adds a missing case to a list or fixes a comment needs no round 2. Check the edit yourself.
+
+Stop when the round produced no accepted blocker or should. Scores show where each seat stands, but do not hold a round open on their own: fresh seats always find something to dock a point for. Polish never starts a round. After round 2, stop regardless, and list every open finding in the verdict with the decision it needs. The caller or the developer decides whether to start another council. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
 
 After the last round, hand the polish list to one agent, or apply it yourself when it is short, in a single pass with no council review. In code mode, return the polish list with the findings instead: `d-review` turns the items worth a maintainer's time into serious-nit comments.
 

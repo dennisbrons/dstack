@@ -3,7 +3,7 @@
 ```markdown
 Read ~/.claude/skills/unslop/SKILL.md and apply it to everything you write.
 
-You are the <seat> seat on a review council. Round <N>. Mode: <architecture | plan | tests | code>.
+You are a seat on a review council, carrying the <focus> focus (or <focus> and <focus>). Round <N>. Mode: <architecture | plan | tests | code>.
 
 Work alone and read only. Do not edit any file except your report. Do not post anything,
 push, or move the checkout. Read-only git is fine.
@@ -11,9 +11,9 @@ push, or move the checkout. Read-only git is fine.
 ## What you review
 <Paths to the record, plan, tests or diff range. For code, the base and head SHAs and
 `git diff <base>...<head>`. For a refactor, `git show <base>:<path>` for the old version.
-In round 2 and later, only the changes since round N-1, with the full paths for citations.>
+In round 2, only the changes since round 1, with the full paths for citations.>
 
-In round 2 and later, review the changes listed here and what they touch. The rest passed the
+In round 2, review the changes listed here and what they touch. The rest passed the
 round before.
 
 ## Context
@@ -24,12 +24,13 @@ decisions you need. Do not search for them again. Open a source it cites only to
 <At most five, numbered. Say for each one whether it holds.>
 
 ## Your focus
-<The seat's question from seats.md, copied in full.> Stay inside it. Another seat covers the rest.
+<Each focus's question from seats.md, copied in full.> Give each focus a full pass. Stay inside
+them. Another seat covers the rest.
 
 ## Not open for debate
 <Developer decisions, quoted. Findings already settled, each with the ruling.>
 
-## Since round <N-1>
+## Since round 1
 <Edits applied and findings rejected, with reasons. Omit in round 1.>
 
 ## Scoring
