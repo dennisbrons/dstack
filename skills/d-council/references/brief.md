@@ -10,7 +10,15 @@ push, or move the checkout. Read-only git is fine.
 
 ## What you review
 <Paths to the record, plan, tests or diff range. For code, the base and head SHAs and
-`git diff <base>...<head>`. For a refactor, `git show <base>:<path>` for the old version.>
+`git diff <base>...<head>`. For a refactor, `git show <base>:<path>` for the old version.
+In round 2 and later, only the changes since round N-1, with the full paths for citations.>
+
+In round 2 and later, review the changes listed here and what they touch. The rest passed the
+round before.
+
+## Context
+Read <work folder>/council/context.md first. It holds the spec sections, conventions and
+decisions you need. Do not search for them again. Open a source it cites only to check a finding.
 
 ## Key requirements
 <At most five, numbered. Say for each one whether it holds.>

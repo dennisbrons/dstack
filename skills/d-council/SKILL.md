@@ -11,6 +11,16 @@ Read [the rules](../d-mode/references/rules.md) first.
 
 You are the chair. You seat the members, brief them, check what they report and decide. You do not vote. Members on different vendors and with different focus areas catch different mistakes: one model follows a call through every caller, another notices that a requirement disappeared. That is why each seat gets one focus instead of the whole review.
 
+## Start the chair
+
+The session that calls the council does not chair it. Seat reports, the code read to verify findings and every later round would pile up in that session, and it needs the room for the build or the PR thread it runs. It starts the chair as one delegate and reads only the verdict:
+
+1. Write `<work folder>/council/chair.brief.md` with the mode, the paths to the material (base and head SHAs for code), the size when the caller passed one, the key requirements, the developer decisions and settled findings quoted, and the work folder. Its first line is: "You are the d-council chair. Read ~/.claude/skills/d-council/SKILL.md and follow it from Seat the council. Start the seats with `delegate_task` as it says."
+2. Start it with `delegate_task`, `isolation: "shared"`, `role: "review"`, on the strongest Claude model in the position lines, at the caller's effort. Wait for it. When the wait ends before the verdict arrives, follow the task's `next`.
+3. Read `<work folder>/council/verdict.md`. Take its open questions to the developer. Open a seat report only when a verdict line is unclear.
+
+The chair delegate skips this section. When it cannot start delegates, the first line of its verdict says so, and the caller runs the council itself from the next section.
+
 ## Seat the council
 
 ### Size it to the work
@@ -49,6 +59,8 @@ A limit is not a timeout. A seat that timed out or returned no score still count
 
 ## Run a round
 
+Before round 1, write `<work folder>/council/context.md` once for the whole council. It holds the key requirements, the developer decisions and settled findings quoted, the sections of the governing spec that apply quoted with their source, the neighbouring features and conventions with their paths, and for code the base and head SHAs and `git diff --stat`. Every seat needs this, and without the file each seat looks it up again on its own. Add each new ruling to its settled list between rounds.
+
 Write one brief per seat from [the brief template](references/brief.md) into `<work folder>/council/r<N>-<seat>.brief.md`. Fill in the request's key requirements, at most five per seat, split across seats when there are more. Launch all seats at once with `delegate_task`, `isolation: "shared"`, `role: "review"` and the seat's model in `target`. Each member writes only its report.
 
 While members run, check each report as it arrives. For every finding:
@@ -60,7 +72,7 @@ While members run, check each report as it arrives. For every finding:
 
 Do not verify, debate or rerun seats over polish. A council round costs every seat a full read, and polish does not change what gets built. Collect the polish items across seats for the finish.
 
-When two seats disagree and the evidence cannot settle it, keep both positions in two or three lines each and take the question to the developer. Do not average them.
+When two seats disagree and the evidence cannot settle it, keep both positions in two or three lines each and list the question in the verdict for the developer. Do not average them.
 
 ## Consensus
 
@@ -70,6 +82,16 @@ Other skills act on council consensus without asking the developer. A finding ha
 
 Apply the accepted edits and append the round to the review log of the record or plan. Start another round with fresh members and a "since round N" section listing the edits and the rejected findings with reasons.
 
+A later round reviews the changes since round N and what they touch, not the whole material again. Point its briefs at the edits, as a diff or as the changed sections quoted, and in code mode at `git diff <head reviewed in round N>..<new head>`. The rest passed round N. Rereading it costs every seat a full read to find what the last round already had the chance to find.
+
 Stop when the round produced no accepted blocker or should. Scores show where each seat stands, but do not hold a round open on their own: fresh seats always find something to dock a point for. Polish never starts a round. Stop at four rounds regardless, in every mode, and report the open findings with the decision each one needs. A timeout or a report without a `Score:` line counts as `no score`, and that round cannot pass.
 
 After the last round, hand the polish list to one agent, or apply it yourself when it is short, in a single pass with no council review. In code mode, return the polish list with the findings instead: `d-review` turns the items worth a maintainer's time into serious-nit comments.
+
+Write `<work folder>/council/verdict.md` in at most 500 words, and end your reply with `VERDICT <path>`. It is the only part of the council the caller reads, so it holds, one line each:
+
+- the size and its signal, the seats, models and any limit swaps
+- each round's scores per seat
+- each accepted finding: severity, path and line, whether it has consensus, the edit, and whether you applied it
+- each open question for the developer, with the positions and your recommendation
+- the polish list, or what the polish pass changed

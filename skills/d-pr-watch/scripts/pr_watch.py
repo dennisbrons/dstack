@@ -737,16 +737,27 @@ def review_label(review: JsonObject) -> str:
     return str(review["state"]).lower().replace("_", " ")
 
 
+def routed_feedback(marker: str | None) -> str:
+    return (marker or "").partition("|")[2]
+
+
 def collect_reviewed(data: JsonObject, state: State, config: Config, now: datetime, out: Collected) -> None:
-    """Follow up on my reviews: route a PR only for activity by others after my latest review."""
+    """Follow up on my reviews: route a PR only for activity by others after my latest review.
+
+    A PR that still requests my review is followed up on feedback only. Its pushes
+    belong to the review-request kind, which already routes on every new head.
+    """
     me = data["viewer"]["login"]
     asked = {pr_key("review-request", pr_from_graphql(n)) for n in data["asked"]["nodes"]}
+    routing = {item.key for item in out.items}
     for node in data["reviewed"]["nodes"]:
         if node["isDraft"] and config["skip_drafts_for_review"]:
             continue
         pr = pr_from_graphql(node)
-        if pr.author == me or pr_key("review-request", pr) in asked:
+        if pr.author == me:
             continue
+        request_key = pr_key("review-request", pr)
+        still_asked = request_key in asked
         review = my_latest_review(node, me)
         if review is None or review["state"] == FINISHED_REVIEW:
             continue
@@ -755,7 +766,7 @@ def collect_reviewed(data: JsonObject, state: State, config: Config, now: dateti
         entry = state["prs"].get(key, {})
         if not entry.get("thread_id"):
             # The review itself usually ran in the review-request thread, which holds its history.
-            requested = state["prs"].get(pr_key("review-request", pr), {})
+            requested = state["prs"].get(request_key, {})
             entry = {**entry}
             if "thread_id" in requested:
                 entry["thread_id"] = requested["thread_id"]
@@ -764,18 +775,26 @@ def collect_reviewed(data: JsonObject, state: State, config: Config, now: dateti
         reviewed_at: str = review["submittedAt"]
         reviewed_head = (review.get("commit") or {}).get("oid", "")
         feedback = max(feedback_stamps(node, me, config)[0], default="")
-        reasons = ["push since my review"] if reviewed_head != pr.head_sha else []
+        pushed = reviewed_head != pr.head_sha and not still_asked
+        reasons = ["push since my review"] if pushed else []
         if feedback > reviewed_at:
             reasons.append("feedback since my review")
         waiting_on_me = bool(reasons)
         marker = reviewed_marker(pr.head_sha, feedback)
-        if waiting_on_me and marker != entry.get("marker"):
+        is_new = (feedback != routed_feedback(entry.get("marker")) if still_asked
+                  else marker != entry.get("marker"))
+        if waiting_on_me and is_new and request_key not in routing:
             extra = {"review_state": review_label(review), "review_at": reviewed_at,
                      "review_url": review.get("url") or pr.url, "review_head": reviewed_head or "unknown"}
             out.items.append(make_item("reviewed", pr, marker, reasons, entry, config, extra))
-        since = max(feedback, reviewed_at)
         status = (f"new activity since my {review_label(review)} review" if waiting_on_me
                   else f"waiting on {pr.author} since my {review_label(review)} review")
+        if still_asked:
+            for row in out.digest:
+                if row.url == pr.url and row.kind == "review-request" and waiting_on_me:
+                    row.status = f"{row.status}; {status}"
+            continue
+        since = max(feedback, reviewed_at)
         out.digest.append(DigestRow(pr.url, "reviewed", pr.title, since, waited_days(since, now), status,
                                     entry.get("thread_link"), jira_keys(pr), needs_action=waiting_on_me))
 
