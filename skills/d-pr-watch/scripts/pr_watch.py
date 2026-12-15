@@ -13,6 +13,10 @@ poll [--scheduled | --hourly] [--peek]
 ack                 Record an item as handled once its T3 thread has it.
 link                Record a PR's T3 thread without marking its activity handled.
 forget              Drop a gone PR from state; the dispatcher then settles its thread.
+mode show | set | clear
+                    Show, replace or clear the mode that limits which items poll
+                    routes. poll moves the items the mode leaves out to "held",
+                    unacked, so they come back once the mode ends.
 reset-rounds        Clear a PR's reconcile count after I chose to continue.
 seed                Mark everything currently visible as handled.
 """
@@ -27,7 +31,7 @@ import statistics
 import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, TypedDict, cast
 
@@ -36,6 +40,7 @@ from typing import Any, Literal, TypedDict, cast
 DATA_DIR = Path.home() / ".claude" / "pr-watch"
 STATE_FILE = DATA_DIR / "state.json"
 CONFIG_FILE = DATA_DIR / "config.json"
+MODE_FILE = DATA_DIR / "mode.json"
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 # Rendered prompts live in files so the dispatcher can launch a thread with a short
 # pointer instead of pasting several kilobytes into each call.
@@ -130,6 +135,12 @@ KIND_EMOJI: dict[Kind, str] = {"my-pr": "✏️", "review-request": "🔍",
                                "reviewed": "🔍", "mention": "🔍"}
 # A new thread starts working at once; it sets its own state emoji from then on.
 WORKING_EMOJI = "🛠️"
+ReviewScope = Literal["all", "existing", "off"]
+MyPrScope = Literal["all", "comments", "off"]
+REVIEW_KINDS: frozenset[Kind] = frozenset({"review-request", "reviewed"})
+MY_PR_COMMENT_REASON = "feedback"
+# Held items keep this reason. The dispatcher still routes one when its lookup finds the PR's review thread.
+NO_REVIEW_THREAD = "no review thread"
 # An approval ends my part in a PR. Any other latest review leaves me waiting on the author.
 FINISHED_REVIEW = "APPROVED"
 
@@ -155,6 +166,18 @@ class Config(TypedDict):
     reviewer_nudge_every_days: int
     reviewer_history_prs: int
     reviewer_candidates: int
+
+
+class Mode(TypedDict, total=False):
+    """Limits on what poll routes. A missing field means no limit."""
+    reviews: ReviewScope
+    my_prs: MyPrScope
+    mentions: bool
+    # PR URLs or T3 thread ids. When set, every other item is held.
+    only: list[str]
+    # The first day the mode no longer applies, as YYYY-MM-DD.
+    until: str
+    note: str
 
 
 class PrEntry(TypedDict, total=False):
@@ -223,6 +246,15 @@ class Item:
     thread_title: str
     prompt_file: str
     reconcile_file: str
+
+
+@dataclass
+class Held:
+    item: Item
+    reason: str
+
+    def as_json(self) -> JsonObject:
+        return {**asdict(self.item), "held": self.reason}
 
 
 @dataclass
@@ -877,6 +909,70 @@ def collect_mentions(data: JsonObject, state: State, config: Config, now: dateti
     state["notifications_since"] = iso(now)
 
 
+# --- mode -------------------------------------------------------------------
+
+def load_mode(today: date) -> tuple[Mode, bool]:
+    """Return the active mode and whether a stored mode just expired, deleting an expired one."""
+    mode = cast(Mode, load_json(MODE_FILE, {}))
+    until = mode.get("until")
+    if until and today >= date.fromisoformat(until):
+        MODE_FILE.unlink(missing_ok=True)
+        return {}, True
+    return mode, False
+
+
+def held_reason(item: Item, mode: Mode) -> str | None:
+    only = mode.get("only")
+    if only and item.url not in only and (item.thread_id is None or item.thread_id not in only):
+        return "not in the mode's only list"
+    if item.kind in REVIEW_KINDS:
+        reviews = mode.get("reviews", "all")
+        if reviews == "off":
+            return "reviews off"
+        if reviews == "existing" and item.thread_id is None:
+            return NO_REVIEW_THREAD
+        return None
+    if item.kind == "my-pr":
+        my_prs = mode.get("my_prs", "all")
+        if my_prs == "off":
+            return "my PRs off"
+        if my_prs == "comments" and MY_PR_COMMENT_REASON not in item.reasons:
+            return "only comments on my PRs"
+        return None
+    if not mode.get("mentions", True):
+        return "mentions off"
+    return None
+
+
+def apply_mode(items: list[Item], mode: Mode) -> tuple[list[Item], list[Held]]:
+    routed: list[Item] = []
+    held: list[Held] = []
+    for item in items:
+        reason = held_reason(item, mode)
+        if reason is None:
+            routed.append(item)
+        else:
+            held.append(Held(item, reason))
+    return routed, held
+
+
+def mode_from_args(args: argparse.Namespace) -> Mode:
+    mode: Mode = {}
+    if args.reviews:
+        mode["reviews"] = args.reviews
+    if args.my_prs:
+        mode["my_prs"] = args.my_prs
+    if args.mentions:
+        mode["mentions"] = args.mentions == "on"
+    if args.only:
+        mode["only"] = args.only
+    if args.until:
+        mode["until"] = date.fromisoformat(args.until).isoformat()
+    if args.note:
+        mode["note"] = args.note
+    return mode
+
+
 # --- state upkeep -----------------------------------------------------------
 
 def split_gone(state: State, live: set[str]) -> list[Gone]:
@@ -946,7 +1042,24 @@ def main() -> int:
     link_cmd.add_argument("--thread-link", type=str.strip)
     for name in ("forget", "reset-rounds"):
         sub.add_parser(name).add_argument("--key", required=True, type=str.strip)
+    mode_cmd = sub.add_parser("mode")
+    mode_cmd.add_argument("action", choices=["show", "set", "clear"])
+    mode_cmd.add_argument("--reviews", choices=["all", "existing", "off"])
+    mode_cmd.add_argument("--my-prs", choices=["all", "comments", "off"])
+    mode_cmd.add_argument("--mentions", choices=["on", "off"])
+    mode_cmd.add_argument("--only", action="append", type=str.strip, help="a PR URL or thread id; repeat for more")
+    mode_cmd.add_argument("--until", type=str.strip, help="YYYY-MM-DD, the first day the mode no longer applies")
+    mode_cmd.add_argument("--note", type=str.strip)
     args = parser.parse_args()
+
+    if args.cmd == "mode":
+        if args.action == "set":
+            MODE_FILE.write_text(json.dumps(mode_from_args(args), indent=2), encoding="utf-8")
+        elif args.action == "clear":
+            MODE_FILE.unlink(missing_ok=True)
+        current, expired = load_mode(datetime.now().date())
+        json.dump({"mode": current, "expired": expired}, sys.stdout, indent=2)
+        return 0
 
     state = load_state()
     config = cast(Config, {**DEFAULT_CONFIG, **load_json(CONFIG_FILE, {})})
@@ -1009,8 +1122,13 @@ def main() -> int:
         return 0
 
     save_state(state)
+    mode, expired = load_mode(datetime.now().date())
+    routed, held = apply_mode(out.items, mode)
     json.dump({
-        "items": [asdict(i) for i in out.items],
+        "mode": mode,
+        "mode_expired": expired,
+        "items": [asdict(i) for i in routed],
+        "held": [h.as_json() for h in held],
         "gone": [asdict(g) for g in gone],
         "digest": [asdict(d) for d in out.digest],
     }, sys.stdout, indent=2)
