@@ -43,7 +43,7 @@ The argument "hourly" means the scheduled run. Without it, this is a run I start
 
 The hourly run starts in a new thread each hour, so it never rereads earlier runs. First rename this thread to `PR watch hourly <YYYY-MM-DD HH:MM>` with `t3_thread_update`, so the next run can find it.
 
-Run `ENGINE poll --hourly` for the hourly run, or `ENGINE poll` otherwise. On `{"skipped": "<reason>"}` reply "PR watch skipped: <reason>.", settle this thread with `t3_thread_organize` and stop. Otherwise you get `{"items": [...], "gone": [...], "digest": [...]}`. If `items` and `gone` are both empty, skip to the report.
+Run `ENGINE poll --hourly` for the hourly run, or `ENGINE poll` otherwise. On `{"skipped": "<reason>"}` reply "PR watch skipped: <reason>.", settle this thread with `t3_thread_organize` and stop. Otherwise you get `{"items": [...], "gone": [...], "digest": [...]}`. If `items` and `gone` are both empty, skip to step 6.
 
 Each item has a `kind`:
 
@@ -65,7 +65,7 @@ Collect the `review-request` items that have a project and either no PR thread o
 
 ### 4. Route each item
 
-- **A PR thread exists.** If it is settled, call `t3_thread_organize` with `unsettle` first. Then `t3_thread_send` it `PR watch: read <item.reconcile_file> in full and follow it.`, plus the related threads it has not seen. Use `mode: "queue"` when it is running, starting or queued, and `mode: "auto"` otherwise.
+- **A PR thread exists.** If it is settled, call `t3_thread_organize` with `unsettle` first. Then compact it before it acts, so a long-lived PR thread does not drag every earlier round into the new one: `t3_thread_send` it `/compact Keep the PR's open items, every decision I made, what you posted and what you are waiting on. Drop tool output.` with `mode: "queue"`. Then `t3_thread_send` it `PR watch: read <item.reconcile_file> in full and follow it.`, plus the related threads it has not seen, also with `mode: "queue"`, so it lands after the compaction. Skip the compaction for a thread that is running, because it is mid-task. When several items share one PR thread, compact it once and send one message that lists every item's reconcile file, to be handled in one pass with one council round.
 - **No PR thread.** Call `t3_thread_launch` with `title: item.thread_title`, `runtimeMode: "full-access"` and the message `Read <item.prompt_file> in full and follow it. It is your task for this thread.` plus the related threads. With a project, first run `git -C <project workspace root> fetch origin <item.base_ref>`, because a stacked PR's base is a feature branch the checkout may never have fetched, and the launch fails on a ref that does not resolve. Then pass `projectId` and `workspaceStrategy: {type: "worktree", baseRef: "origin/" + item.base_ref}`. Without one, pass `scratch: true`.
 
 After the send or launch succeeds, record it: `ENGINE ack --key "<item.key>" --marker "<item.marker>" --url "<item.url>" --thread-id "<thread id>" --thread-link "<thread link>"`.
@@ -74,10 +74,24 @@ After the send or launch succeeds, record it: `ENGINE ack --key "<item.key>" --m
 
 A gone PR was merged or closed, or my review request was answered. It is old work, so never send its thread a message: that would wake a finished thread for nothing. For each `gone` entry, run `ENGINE forget --key "<gone.key>"`. If the PR merged or closed (`gh pr view <gone.url> --json state`), replace the emoji at the start of its thread's title with 🟣 for merged or ⚫ for closed, using `t3_thread_update`. Renaming does not wake the thread. Then, if the thread is idle and not settled, settle it with `t3_thread_organize`, unless its last message asks me a question: leave that thread open and list it in the report as "merged with a question to you open". Leave a running thread alone, because it may be finishing work I approved, and leave alone a thread this run just routed an item to. A `review-request` goes gone once I submit a review, and its thread often gets the `reviewed` item in the same run.
 
-### 6. Report
+### 6. Workstream threads
 
-1. A bold first line when this run woke or started a thread, for example "**PR watch: 2 threads woken, 1 new review. Oldest wait: #277, 13 days.**"
-2. One line per routed item: the PR link, what happened, and the thread `link` verbatim. Gone PRs get one line in total, such as "Closed out 20 merged or reviewed PRs and settled their threads." Do not list them.
-3. A "Waiting on you" list from the `digest` rows where `needs_action` is true, longest wait first, with the thread link. If none: "Nothing is waiting on you." For a row that has waited more than three working days, add one next step on the same line, such as asking a named reviewer, opening a thread for the PR, or closing it. A row that repeats every hour with no next step teaches me to skip the list.
+The report goes to one fresh thread per workstream, not to this thread. Saving tokens matters more than prose here.
 
-For the hourly run, settle the earlier hourly threads, because this report replaces theirs: list the unsettled threads with `t3_thread_list` and `titleContains: "PR watch hourly"`, and settle each one except this thread with `t3_thread_organize`. When nothing was routed and nothing waits on me, reply with one line and settle this thread too.
+The workstreams are `workstreams` in `~/.claude/pr-watch/config.json`, a list of `{"name", "hint"}`. Without it, use:
+
+- `DRI rotation`: reviews and mentions that reach me because I am on call or the rotation reviewer.
+- `Inner loop`: my own feature work and the reviews that belong to it.
+- `Dependency track`: hard dependency upgrades inside the service itself, such as a framework or ORM major version.
+
+1. **Notes.** Each workstream keeps `~/.claude/pr-watch/notes/<workstream slug>.md`: one line per PR, at most 20 words, of the form `<url> | <state> | <what I am waiting on>`, plus at most 5 lines of standing notes at the top. The notes file is the only memory a workstream thread has.
+2. **Assign.** Give every `digest` row and every routed item to one workstream. A PR already listed in a notes file stays there. Decide the rest from the title, repo, Jira key, author and the hints. Put a PR you cannot place in `Inner loop`. Do this here, in one pass, not in the workstream threads.
+3. **Clear the old ones.** The threads of the last run are in `~/.claude/pr-watch/workstream-threads.json`, as `{"<workstream>": "<thread id>"}`. Look them up by id, because the threads rename themselves, and archive each one with `t3_thread_organize`, so every run starts clean. Leave a thread alone whose last message asks me a question, and pass its link to the new thread for that workstream.
+4. **Launch.** For each workstream with at least one row, routed item or open question, call `t3_thread_launch` with `title: "PR watch · <workstream> <YYYY-MM-DD HH:MM>"`, `scratch: true`, `runtimeMode: "full-access"` and `modelSelection: {instanceId: "claudeAgent", model: "claude-sonnet-5-5", options: [{id: "effort", value: "low"}]}`. First write its rows to `~/.claude/pr-watch/runs/<YYYY-MM-DD-HHMM>/<workstream slug>.json`, each row trimmed to `url`, `title`, `kind`, `status`, `waited_days`, `needs_action`, its thread link and `routed_now`. Its message names the workstream, its hint, that file and the gone PRs among its rows, then this task:
+
+   > Read ~/.claude/skills/unslop/SKILL.md and apply it to everything you write. Read `<notes file>`. Read `<rows file>`. Do not open the PRs or call GitHub: everything you need is in the rows and the notes. Write the report: a bold first line with how many PRs need me and the oldest wait, one line per routed PR with its link, what happened and its thread link, then "Waiting on you" from the rows where `needs_action` is true, longest wait first, with one next step on each row that waited more than three working days. Say nothing about PRs with no change and no wait. Then rewrite the notes file: drop gone PRs, update the rest, keep the limits. Then settle this thread with `t3_thread_organize`, unless you listed something waiting on me.
+
+   After the launches, overwrite `workstream-threads.json` with this run's threads, keeping the entry of a thread you left open for a question.
+5. **This thread.** Reply with one line per workstream thread, its `link` verbatim, and settle this thread. For the hourly run, also settle the earlier `PR watch hourly` threads except this one.
+
+When no workstream has anything to say, launch nothing and reply with one line.
