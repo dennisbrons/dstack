@@ -138,6 +138,8 @@ WORKING_EMOJI = "🛠️"
 ReviewScope = Literal["all", "existing", "off"]
 MyPrScope = Literal["all", "comments", "off"]
 REVIEW_KINDS: frozenset[Kind] = frozenset({"review-request", "reviewed"})
+# Reviews cost the most and run with the most autonomy, so a run only lists them until a mode turns them on.
+DEFAULT_REVIEW_SCOPE: ReviewScope = "off"
 MY_PR_COMMENT_REASON = "feedback"
 # Held items keep this reason. The dispatcher still routes one when its lookup finds the PR's review thread.
 NO_REVIEW_THREAD = "no review thread"
@@ -169,7 +171,7 @@ class Config(TypedDict):
 
 
 class Mode(TypedDict, total=False):
-    """Limits on what poll routes. A missing field means no limit."""
+    """Limits on what poll routes. A missing field means its default: reviews off, everything else on."""
     reviews: ReviewScope
     my_prs: MyPrScope
     mentions: bool
@@ -926,7 +928,7 @@ def held_reason(item: Item, mode: Mode) -> str | None:
     if only and item.url not in only and (item.thread_id is None or item.thread_id not in only):
         return "not in the mode's only list"
     if item.kind in REVIEW_KINDS:
-        reviews = mode.get("reviews", "all")
+        reviews = mode.get("reviews", DEFAULT_REVIEW_SCOPE)
         if reviews == "off":
             return "reviews off"
         if reviews == "existing" and item.thread_id is None:

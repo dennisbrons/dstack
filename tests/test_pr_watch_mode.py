@@ -21,9 +21,17 @@ def reason(entry: pr_watch.Item, mode: pr_watch.Mode) -> str | None:
     return pr_watch.held_reason(entry, mode)
 
 
-def test_an_empty_mode_routes_every_kind() -> None:
-    for kind in ("my-pr", "review-request", "reviewed", "mention"):
-        assert reason(item(kind, ["ci-failure"]), {}) is None
+def test_an_empty_mode_holds_reviews_and_routes_my_prs_and_mentions() -> None:
+    assert reason(item("review-request", thread_id="t1"), {}) == "reviews off"
+    assert reason(item("reviewed", thread_id="t1"), {}) == "reviews off"
+    assert reason(item("my-pr", ["ci-failure"]), {}) is None
+    assert reason(item("mention", ["mention"]), {}) is None
+
+
+def test_reviews_all_routes_review_requests_and_reviewed_items() -> None:
+    mode: pr_watch.Mode = {"reviews": "all"}
+    assert reason(item("review-request"), mode) is None
+    assert reason(item("reviewed"), mode) is None
 
 
 def test_reviews_off_holds_review_requests_and_reviewed_items_but_not_my_prs() -> None:
@@ -53,7 +61,7 @@ def test_my_prs_off_holds_every_my_pr_item() -> None:
 def test_mentions_off_holds_mentions_only() -> None:
     mode: pr_watch.Mode = {"mentions": False}
     assert reason(item("mention", ["mention"]), mode) == "mentions off"
-    assert reason(item("review-request"), mode) is None
+    assert reason(item("my-pr", ["feedback"]), mode) is None
 
 
 def test_only_matches_a_pr_url_or_a_thread_id_and_holds_the_rest() -> None:
@@ -70,7 +78,7 @@ def test_only_combines_with_the_other_limits() -> None:
 
 
 def test_apply_mode_splits_items_and_keeps_the_held_item_whole() -> None:
-    routed, held = pr_watch.apply_mode([item("my-pr", ["feedback"]), item("review-request")], {"reviews": "off"})
+    routed, held = pr_watch.apply_mode([item("my-pr", ["feedback"]), item("review-request")], {})
     assert [i.kind for i in routed] == ["my-pr"]
     assert held[0].as_json()["held"] == "reviews off"
     assert held[0].as_json()["prompt_file"] == "p"
