@@ -60,14 +60,29 @@ A claim about a system you do not own needs that source most: production state, 
 
 Resolve models with `orchestrator_capabilities` and the position lines in `~/.config/dstack/council.md`. A council of two or more seats has one Claude model and one OpenAI (Codex) model, as `d-council` sets out. Never substitute a model the developer named without asking, with one exception: when a model hits a rate or usage limit, move the work to another available model as `d-council` describes under "When a model hits a limit", and say so.
 
-Run every agent at the effort in `council.md`, medium by default. Raise one agent to high for one run only, and name the reason in the announcement line, when:
+Run every agent at the pace effort when there is one, and otherwise at the effort in `council.md`, medium by default. Raise one agent to high for one run only, and name the reason in the announcement line, when:
 
 1. The work is size 4 on the `d-council` table, or a council seat carries two focuses.
 2. A seat reruns to settle a disagreement the evidence did not settle the first time.
 3. A round failed and the next round rechecks the same area.
 4. The test author writes the tests for a critical behaviour that touches security, permissions, tenant data or money.
 
-Drop back to medium for the next run. High effort costs tokens from the same limits the rest of the work uses, so spend it where a wrong answer is expensive. Start each delegate fresh with a brief that holds everything it needs, because it sees none of your history. Run independent delegates in parallel and check each result as it arrives.
+Drop back to the pace or `council.md` effort for the next run. Never raise above low while the pace effort is low. High effort costs tokens from the same limits the rest of the work uses, so spend it where a wrong answer is expensive. Start each delegate fresh with a brief that holds everything it needs, because it sees none of your history. Run independent delegates in parallel and check each result as it arrives.
+
+## Pace
+
+The Claude five-hour usage window sets the effort for all dstack work. Before you start a council, a build step or a delegate, and in every `d-pr-watch` run, run `source ~/.bashrc && python ~/.claude/skills/d-mode/scripts/pace.py`. It reads the window that T3 caches in `~/.t3/caches/claudeAgent.json` and prints one JSON line with `effort` and `reason`:
+
+- `low`: the used share of the window is ahead of the share of time that has passed.
+- `high`: at most 30 minutes to the reset and at most 50% used. Unused tokens expire at the reset, so spend them.
+- `medium`: everything else.
+- `null`: the cache is older than 15 minutes or has no five-hour window. Keep every effort as it is.
+
+When `effort` is not null:
+
+1. Start new delegates at that effort. It replaces the effort in `council.md`.
+2. Call `t3_thread_configure` without `modelSelection` on this thread and on every open thread dstack started (PR threads, build threads, council chairs still running). For each one whose effort differs, call it again with the same provider, model and options and only `effort` changed. Leave a thread that is not on a Claude model alone.
+3. Name the change and the `reason` in one line, for example: `Pace: low (used 61% with 41% of the window passed), 4 threads moved.`
 
 ## Work folder
 
