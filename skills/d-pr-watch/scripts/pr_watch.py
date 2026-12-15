@@ -272,10 +272,17 @@ def load_json(path: Path, default: JsonObject) -> JsonObject:
         return default
 
 
+def stripped_prs(prs: dict[str, PrEntry]) -> dict[str, PrEntry]:
+    """Values passed through a Windows bash loop can carry a trailing carriage return."""
+    return {key.strip(): cast(PrEntry, {field: value.strip() if isinstance(value, str) else value
+                                        for field, value in entry.items()})
+            for key, entry in prs.items()}
+
+
 def load_state() -> State:
     raw = load_json(STATE_FILE, {})
     return {
-        "prs": raw.get("prs", {}),
+        "prs": stripped_prs(raw.get("prs", {})),
         "last_daily_run": raw.get("last_daily_run", ""),
         "last_interval_run": raw.get("last_interval_run", ""),
         "notifications_since": raw.get("notifications_since", ""),
@@ -927,18 +934,18 @@ def main() -> int:
     poll.add_argument("--peek", action="store_true", help="read-only: report without changing any PR state")
     sub.add_parser("seed")
     ack_cmd = sub.add_parser("ack")
-    ack_cmd.add_argument("--key", required=True)
-    ack_cmd.add_argument("--marker", required=True)
-    ack_cmd.add_argument("--url", required=True)
-    ack_cmd.add_argument("--thread-id", required=True)
-    ack_cmd.add_argument("--thread-link")
+    ack_cmd.add_argument("--key", required=True, type=str.strip)
+    ack_cmd.add_argument("--marker", required=True, type=str.strip)
+    ack_cmd.add_argument("--url", required=True, type=str.strip)
+    ack_cmd.add_argument("--thread-id", required=True, type=str.strip)
+    ack_cmd.add_argument("--thread-link", type=str.strip)
     link_cmd = sub.add_parser("link")
-    link_cmd.add_argument("--key", required=True)
-    link_cmd.add_argument("--url", required=True)
-    link_cmd.add_argument("--thread-id", required=True)
-    link_cmd.add_argument("--thread-link")
+    link_cmd.add_argument("--key", required=True, type=str.strip)
+    link_cmd.add_argument("--url", required=True, type=str.strip)
+    link_cmd.add_argument("--thread-id", required=True, type=str.strip)
+    link_cmd.add_argument("--thread-link", type=str.strip)
     for name in ("forget", "reset-rounds"):
-        sub.add_parser(name).add_argument("--key", required=True)
+        sub.add_parser(name).add_argument("--key", required=True, type=str.strip)
     args = parser.parse_args()
 
     state = load_state()
