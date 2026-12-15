@@ -1,6 +1,6 @@
 ---
 name: d-pr-watch
-description: "Watch my open PRs, PRs that request my review, PRs I reviewed without approving and PRs that mention me. Keep one T3 thread per PR, reused across runs, that reviews with the d-council, acts on its own where the council agrees, asks me only the real questions, and settles when nothing needs me. Run /d-pr-watch for a full run, /d-pr-watch hourly from the schedule, /d-pr-watch brief for a read-only overview by theme, or /d-pr-watch mode to limit what runs route, such as no reviews, only comments on my own PRs, or only certain PRs or threads. Use it whenever the developer asks what is waiting on them in GitHub, which PRs need attention, or to check reviews and CI."
+description: "Watch my open PRs, PRs that request my review, PRs I reviewed without approving and PRs that mention me. Keep one T3 thread per PR, reused across runs, that reviews with the d-council, acts on its own where the council agrees, asks me only the real questions, and settles when nothing needs me. Run /d-pr-watch for a full run, /d-pr-watch hourly from the schedule, /d-pr-watch brief for a read-only overview by theme, or /d-pr-watch mode to change what runs route. By default a run only lists PRs to review; /d-pr-watch mode reviews on lets it review them. A mode can also limit my own PRs to comments, or route only certain PRs or threads. Use it whenever the developer asks what is waiting on them in GitHub, which PRs need attention, or to check reviews and CI."
 license: MIT
 compatibility: "Needs T3 Code with the t3-code MCP server, Python 3.13, and an authenticated GitHub CLI."
 ---
@@ -31,20 +31,20 @@ When the argument contains "brief", do only this section and stop. It opens no t
 3. Order the themes that hold at least one of my PRs first, then review-only themes. Within each block, rows with `needs_action` first, then the longest wait.
 4. Read each PR's state with one call per PR: `gh pr view <url> --json isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,latestReviews,reviewRequests,body,updatedAt,baseRefName,headRefName`. Ignore bot reviews. Within a theme, sort the PRs in merge order: a PR whose base is another's head goes after it, fixes for something broken now go first, drafts last.
 5. A row's thread is its `thread_link`. For a row without one, call `t3_thread_search` with `query: <row url>` and `limit: 5`, and take a match whose title or linked PR is that PR. Do not list all threads.
-6. Write the brief: a bold first line with how many PRs need me, how many are mine and the oldest wait. Per theme a `###` heading starting with `[mine]`, `[review]` or `[mine + review]`, one sentence on the theme, then one numbered line per PR with its link, mine or review, the wait when it needs me, and its thread link. Under each, one bullet on what it does and one on its state, starting with a bold label: **Ready to merge**, **Needs rebase**, **Needs branch update**, **Changes requested**, **Waiting on review**, **Settled, nothing needed** or **Draft**.
+6. Write the brief: a bold first line with how many PRs need me, how many are mine and the oldest wait. Per theme a `###` heading starting with `[mine]`, `[review]` or `[mine + review]`, one sentence on the theme, then one numbered line per PR with its thread link first, then the PR link, mine or review, and the wait when it needs me. Under each, one bullet on what it does and one on its state, starting with a bold label: **Ready to merge**, **Needs rebase**, **Needs branch update**, **Changes requested**, **Waiting on review**, **Settled, nothing needed** or **Draft**.
 7. When `include_team_requests` is false in the config, end with one line saying that PRs which request only a team are left out, and that setting it to true brings them in.
 8. Keep it short. No tables.
 
 ## Mode
 
-When the argument starts with "mode", do only this section and stop. A mode limits what full runs route until I change it or its end date passes. The engine stores it in `~/.claude/pr-watch/mode.json` and applies it on every poll, so a scheduled run follows it without being told.
+When the argument starts with "mode", do only this section and stop. A mode changes what full runs route until I change it or its end date passes. Without a mode, a run does not review: it lists PRs that request my review or that I reviewed, and never sends them to a thread or wakes a review thread. The engine stores it in `~/.claude/pr-watch/mode.json` and applies it on every poll, so a scheduled run follows it without being told.
 
 1. Turn my words into one engine call:
    - `ENGINE mode show` when I only ask what the mode is.
    - `ENGINE mode clear` for "off", "clear", "normal" or "reset".
    - Otherwise `ENGINE mode set` with the flags below. `set` replaces the whole mode, so carry over the flags of the current mode (`ENGINE mode show`) that my words don't change.
 2. Flags:
-   - `--reviews off` holds every `review-request` and `reviewed` item. `--reviews existing` routes them only to a review thread that already exists. `--reviews all` is the default.
+   - `--reviews all` for "reviews on" or "review PRs": routes `review-request` and `reviewed` items to review threads. `--reviews existing` routes them only to a review thread that already exists. `--reviews off` is the default, and holds them all.
    - `--my-prs comments` routes my PRs only when someone commented, replied or reviewed, and holds CI failures and reviewer nudges. `--my-prs off` holds every `my-pr` item. `--my-prs all` is the default.
    - `--mentions off` holds `mention` items.
    - `--only <PR URL or thread id>`, repeated, holds every item whose PR URL or PR thread is not listed. For a thread, use its `threadId`. For a PR given as `repo#123`, write the full URL.
@@ -96,8 +96,8 @@ A gone PR was merged or closed, or my review request was answered. It is old wor
 ### 6. Report
 
 1. A bold first line when this run woke or started a thread, for example "**PR watch: 2 threads woken, 1 new review. Oldest wait: #277, 13 days.**"
-2. When a mode is active, one line naming it and its end date, then one line that lists the held PRs with their links. When `mode_expired` is true, one line saying the mode ended and runs route everything again.
-3. One line per routed item: the PR link, what happened, and the thread `link` verbatim. Gone PRs get one line in total, such as "Closed out 20 merged or reviewed PRs and settled their threads." Do not list them.
-4. A "Waiting on you" list from the `digest` rows where `needs_action` is true, longest wait first, with the thread link. Leave out rows whose PR is held. If none: "Nothing is waiting on you." For a row that has waited more than three working days, add one next step on the same line, such as asking a named reviewer, opening a thread for the PR, or closing it. A row that repeats every hour with no next step teaches me to skip the list.
+2. When a mode is active, one line naming it and its end date. One line that lists the held PRs other than reviews, with their links. When `mode_expired` is true, one line saying the mode ended and runs are back to the default.
+3. One line per routed item: the thread `link` verbatim, then the PR link, then what happened. Every line in the report that names a PR with a thread puts the thread link before the PR link. Gone PRs get one line in total, such as "Closed out 20 merged or reviewed PRs and settled their threads." Do not list them.
+4. A "Waiting on you" list from the `digest` rows where `needs_action` is true, longest wait first, each with its thread link before the PR link. Leave out rows whose PR is held. While reviews are held, put the `review-request` and `reviewed` rows in a separate "To review" list instead, with the same fields, and say once that `/d-pr-watch mode reviews on` starts reviewing them. If none: "Nothing is waiting on you." For a row that has waited more than three working days, add one next step on the same line, such as asking a named reviewer, opening a thread for the PR, or closing it. A row that repeats every hour with no next step teaches me to skip the list.
 
 For the hourly run, settle the earlier hourly threads, because this report replaces theirs: list the unsettled threads with `t3_thread_list` and `titleContains: "PR watch hourly"`, and settle each one except this thread with `t3_thread_organize`. When nothing was routed and nothing waits on me, reply with one line and settle this thread too.
